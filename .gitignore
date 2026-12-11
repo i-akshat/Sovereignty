@@ -4,6 +4,7 @@ node_modules/
 # Production & PWA build output
 dist/
 dev-dist/
+*.zip
 
 # Test & Playwright artifacts
 test-results/

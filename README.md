@@ -36,7 +36,13 @@ npm run test:e2e     # Playwright desktop, tablet, mobile & offline PWA tests
 npm run build        # Production bundle -> dist/
 ```
 
-## Deployment
+## Deployment & Packages
 
 - **GitHub Pages**: Configured via `.github/workflows/deploy.yml` with dynamic `VITE_BASE_PATH` and `public/404.html` SPA fallback.
 - **Netlify**: Configured via `netlify.toml` (`npm run build`, publish `dist/`, SPA fallback).
+- **GitHub Packages (Container)**:
+  ```bash
+  docker pull ghcr.io/i-akshat/sovereignty:latest
+  docker run -p 8080:80 ghcr.io/i-akshat/sovereignty:latest
+  ```
+- **GitHub Packages (npm)**: `@i-akshat/sovereignty` via `https://npm.pkg.github.com` (contains the prebuilt `dist/` static bundle).
