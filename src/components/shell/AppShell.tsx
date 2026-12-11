@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   BookOpen,
+  BarChart3,
   CalendarClock,
   Compass,
   Feather,
@@ -47,6 +48,7 @@ const WORLDS_NAV: NavItem[] = [
 
 const SECONDARY_NAV: NavItem[] = [
   { to: '/observatory', label: 'Observatory', icon: <Compass className="w-4 h-4" /> },
+  { to: '/insights', label: 'Insights', icon: <BarChart3 className="w-4 h-4" /> },
   { to: '/publish', label: 'Publish', icon: <Globe className="w-4 h-4" /> },
   { to: '/settings', label: 'Preferences', icon: <Settings className="w-4 h-4" /> },
 ];
@@ -67,16 +69,30 @@ export const AppShell: React.FC = () => {
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [spatialCanvasActivated, setSpatialCanvasActivated] = useState(false);
+  const [fontsReady, setFontsReady] = useState(false);
   const lenisRef = useRef<Lenis | null>(null);
   const eventSourceRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion(settings.reducedMotion);
   const location = useLocation();
   const scenePlace = scenePlaceForPath(location.pathname);
-  const spatialRoute = scenePlace === 'home' || scenePlace === 'observatory';
+  const spatialRoute = scenePlace === 'home' || scenePlace === 'observatory' || scenePlace === 'archive' || scenePlace === 'insights';
+  const rendererReady = useSceneStore((state) => state.rendererReady);
+
+  useEffect(() => {
+    let mounted = true;
+    const fonts = document.fonts;
+    if (!fonts) {
+      setFontsReady(true);
+      return;
+    }
+    void fonts.ready.then(() => { if (mounted) setFontsReady(true); }).catch(() => { if (mounted) setFontsReady(true); });
+    return () => { mounted = false; };
+  }, []);
 
   useEffect(() => {
     const scene = useSceneStore.getState();
     scene.setPlace(scenePlace);
+    if (scenePlace !== 'journal') scene.setTyping(false);
     scene.setSceneActive(spatialRoute && settings.enable3D);
     scene.setQualityPreference(settings.qualityTier);
     scene.setReducedMotion(reducedMotion);
@@ -138,6 +154,9 @@ export const AppShell: React.FC = () => {
       {introOpen && (
         <CinematicLoader
           ready={ready}
+          fontsReady={fontsReady}
+          rendererReady={rendererReady}
+          requiresRenderer={settings.enable3D && spatialRoute}
           reducedMotion={reducedMotion}
           introSeen={settings.introSeen}
           forceReplay={introForceReplay}
@@ -182,7 +201,7 @@ export const AppShell: React.FC = () => {
 
         {/* Right Utility & Observatory Controls */}
         <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
-          <nav aria-label="Observatory and governance" className="hidden lg:flex items-center gap-1">
+          <nav aria-label="Observatory and governance" className="hidden xl:flex items-center gap-1">
             {SECONDARY_NAV.map((item) => (
               <NavLink
                 key={item.to}
@@ -203,7 +222,7 @@ export const AppShell: React.FC = () => {
           </nav>
 
           {/* Compact tablet icons for secondary routes */}
-          <div className="header-secondary-compact flex lg:hidden items-center gap-1">
+          <div className="header-secondary-compact flex xl:hidden items-center gap-1">
             {SECONDARY_NAV.map((item) => (
               <NavLink
                 key={item.to}
