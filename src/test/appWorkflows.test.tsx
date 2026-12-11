@@ -19,7 +19,7 @@ describe('Sovereignty End-to-End Component Workflows', () => {
     }
     await waitFor(() => {
       expect(screen.getByText(/Welcome back/i)).toBeInTheDocument();
-      expect(screen.getByText(/Example Universe Loaded/i)).toBeInTheDocument();
+      expect(screen.getByText(/A few pages to get you started/i)).toBeInTheDocument();
     });
 
     const user = userEvent.setup();
