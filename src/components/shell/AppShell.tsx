@@ -24,8 +24,11 @@ import { SearchModal } from './SearchModal';
 import { QuickCaptureModal } from './QuickCaptureModal';
 import { CinematicLoader } from './CinematicLoader';
 import { useReducedMotion } from '../../utils/useReducedMotion';
+import { scenePlaceForPath, useSceneStore } from '../../store/sceneStore';
 
 gsap.registerPlugin(ScrollTrigger);
+
+const LazyUniverseCanvas = React.lazy(() => import('../spatial/UniverseCanvas'));
 
 interface NavItem {
   to: string;
@@ -63,9 +66,22 @@ export const AppShell: React.FC = () => {
   } = useUniverse();
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [spatialCanvasActivated, setSpatialCanvasActivated] = useState(false);
   const lenisRef = useRef<Lenis | null>(null);
+  const eventSourceRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion(settings.reducedMotion);
   const location = useLocation();
+  const scenePlace = scenePlaceForPath(location.pathname);
+  const spatialRoute = scenePlace === 'home' || scenePlace === 'observatory';
+
+  useEffect(() => {
+    const scene = useSceneStore.getState();
+    scene.setPlace(scenePlace);
+    scene.setSceneActive(spatialRoute && settings.enable3D);
+    scene.setQualityPreference(settings.qualityTier);
+    scene.setReducedMotion(reducedMotion);
+    if (spatialRoute && settings.enable3D) setSpatialCanvasActivated(true);
+  }, [scenePlace, spatialRoute, settings.enable3D, settings.qualityTier, reducedMotion]);
 
   // Lenis smooth scroll synced with GSAP ScrollTrigger (respects reducedMotion)
   useEffect(() => {
@@ -108,7 +124,17 @@ export const AppShell: React.FC = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-void)] text-[var(--text-primary)] paper-grain">
+    <div ref={eventSourceRef} className="app-shell-root min-h-screen flex flex-col bg-[var(--bg-void)] text-[var(--text-primary)] paper-grain">
+      {spatialCanvasActivated && settings.enable3D && (
+        <React.Suspense fallback={null}>
+          <LazyUniverseCanvas
+            eventSource={eventSourceRef}
+            qualityPreference={settings.qualityTier}
+            reducedMotion={reducedMotion}
+            enabled
+          />
+        </React.Suspense>
+      )}
       {introOpen && (
         <CinematicLoader
           ready={ready}
@@ -271,7 +297,9 @@ export const AppShell: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 pb-24 md:pb-10">
-        <Outlet key={location.pathname} />
+        <React.Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center text-sm text-[var(--text-muted)]">Opening world…</div>}>
+          <Outlet key={location.pathname} />
+        </React.Suspense>
       </main>
 
       {/* Mobile Bottom Thumb Navigation */}

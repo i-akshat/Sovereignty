@@ -52,14 +52,13 @@ export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
   };
 
   useEffect(() => {
-    // Respect reduced motion or repeat visits unless user explicitly replays
-    if (reducedMotion) {
+    // Skip repeat visits unless the person explicitly replays the opening.
+    if (reducedMotion || (introSeen && !forceReplay)) {
       onComplete();
       return;
     }
 
-    const isShortRepeat = introSeen && !forceReplay;
-    const duration = isShortRepeat ? 0.4 : 1.2;
+    const duration = 1.2;
 
     const ctx = gsap.context(() => {
       const counter = { val: 0 };
@@ -78,48 +77,46 @@ export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
         },
         onComplete: () => {
           if (ready) {
-            window.setTimeout(dismiss, isShortRepeat ? 120 : 280);
+            window.setTimeout(dismiss, 280);
           }
         },
       });
 
-      if (!isShortRepeat) {
-        if (sealRef.current) {
-          gsap.fromTo(
-            sealRef.current,
-            { scale: 0.84, opacity: 0, rotate: -18 },
-            { scale: 1, opacity: 1, rotate: 0, duration: 1.15, ease: 'power3.out' },
-          );
-          const rings = sealRef.current.querySelectorAll('.astrolabe-ring');
-          gsap.to(rings, {
-            rotation: 360,
-            transformOrigin: '50% 50%',
-            duration: 18,
-            repeat: -1,
-            ease: 'none',
-          });
-        }
-        if (titleRef.current) {
-          gsap.fromTo(
-            titleRef.current,
-            { opacity: 0, y: 18, letterSpacing: '0.45em' },
-            { opacity: 1, y: 0, letterSpacing: '0.28em', duration: 1.1, delay: 0.25, ease: 'power3.out' },
-          );
-        }
-        if (ruleRef.current) {
-          gsap.fromTo(
-            ruleRef.current,
-            { scaleX: 0, opacity: 0 },
-            { scaleX: 1, opacity: 0.85, duration: 0.9, delay: 0.45, ease: 'power2.out' },
-          );
-        }
-        if (subtitleRef.current) {
-          gsap.fromTo(
-            subtitleRef.current,
-            { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.85, delay: 0.65, ease: 'power2.out' },
-          );
-        }
+      if (sealRef.current) {
+        gsap.fromTo(
+          sealRef.current,
+          { scale: 0.84, opacity: 0, rotate: -18 },
+          { scale: 1, opacity: 1, rotate: 0, duration: 1.15, ease: 'power3.out' },
+        );
+        const rings = sealRef.current.querySelectorAll('.astrolabe-ring');
+        gsap.to(rings, {
+          rotation: 360,
+          transformOrigin: '50% 50%',
+          duration: 18,
+          repeat: -1,
+          ease: 'none',
+        });
+      }
+      if (titleRef.current) {
+        gsap.fromTo(
+          titleRef.current,
+          { opacity: 0, y: 18, letterSpacing: '0.45em' },
+          { opacity: 1, y: 0, letterSpacing: '0.28em', duration: 1.1, delay: 0.25, ease: 'power3.out' },
+        );
+      }
+      if (ruleRef.current) {
+        gsap.fromTo(
+          ruleRef.current,
+          { scaleX: 0, opacity: 0 },
+          { scaleX: 1, opacity: 0.85, duration: 0.9, delay: 0.45, ease: 'power2.out' },
+        );
+      }
+      if (subtitleRef.current) {
+        gsap.fromTo(
+          subtitleRef.current,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.85, delay: 0.65, ease: 'power2.out' },
+        );
       }
     }, containerRef);
 

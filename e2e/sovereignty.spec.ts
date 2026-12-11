@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test';
 test.describe('Sovereignty Full-Stack E2E Verification', () => {
   test('core workflows: journal creation, rename, entry editing, reload persistence, search, studio, archive, publish, and zero horizontal overflow', async ({
     page,
-    isMobile,
   }) => {
     const consoleErrors: string[] = [];
     page.on('console', (msg) => {
@@ -21,7 +20,7 @@ test.describe('Sovereignty Full-Stack E2E Verification', () => {
     if (await enterBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
       await enterBtn.click();
     }
-    await expect(page.getByRole('heading', { name: /Welcome back/i })).toBeVisible({ timeout: 7000 });
+    await expect(page.getByText(/Welcome back/i)).toBeVisible({ timeout: 7000 });
 
     // Check zero horizontal overflow on Home
     const homeOverflow = await page.evaluate(
@@ -30,11 +29,7 @@ test.describe('Sovereignty Full-Stack E2E Verification', () => {
     expect(homeOverflow).toBe(false);
 
     // 1. Navigate to Journal and create a new journal
-    if (isMobile) {
-      await page.getByRole('link', { name: 'Journal' }).click();
-    } else {
-      await page.getByRole('link', { name: 'Journal' }).first().click();
-    }
+    await page.locator('a[href="/journal"]:visible').first().click();
     await expect(page.getByRole('heading', { name: /Your Journal Volumes/i })).toBeVisible();
 
     await page.getByRole('button', { name: /New Journal/i }).click();
@@ -103,7 +98,7 @@ test.describe('Sovereignty Full-Stack E2E Verification', () => {
     // 7. Archive & Atlas: Timeline, Calendar, and ECharts Constellation show real data
     await page.goto('/atlas');
     await expect(page.getByRole('heading', { name: /Knowledge Constellation/i })).toBeVisible();
-    await expect(page.getByRole('img', { name: /Interactive knowledge constellation graph/i })).toBeVisible();
+    await expect(page.getByRole('img', { name: /interactive knowledge graph/i })).toBeVisible();
     await page.getByRole('button', { name: 'Index List' }).click();
     await expect(page.getByText('Equinox Observation')).toBeVisible();
 
@@ -122,6 +117,15 @@ test.describe('Sovereignty Full-Stack E2E Verification', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.getByLabel('Reduced Motion').click();
+    await expect(page.getByLabel('Reduced Motion')).toBeChecked();
+    await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', 'true');
+    const lowQuality = page.getByRole('button', { name: /Low Fewer objects/i });
+    await lowQuality.click();
+    await expect(lowQuality).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(page.getByLabel('Reduced Motion')).toBeChecked();
+    await expect(page.getByRole('button', { name: /Low Fewer objects/i })).toHaveAttribute('aria-pressed', 'true');
 
     // Filter out expected WebGL warnings in headless software environments if any
     const criticalErrors = consoleErrors.filter(
@@ -175,7 +179,7 @@ test.describe('Sovereignty Full-Stack E2E Verification', () => {
     // Go offline and verify app shell still loads and local IndexedDB remains functional
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByRole('heading', { name: /Welcome back/i })).toBeVisible();
+    await expect(page.getByText(/Welcome back/i)).toBeVisible();
     await context.setOffline(false);
   });
 });

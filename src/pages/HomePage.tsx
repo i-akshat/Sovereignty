@@ -27,13 +27,13 @@ import {
 import { clearSampleContent } from '../db/seed';
 import { useUniverse } from '../context/UniverseContext';
 import { Badge, Button, Card, ConfirmDialog, JournalCover, Modal } from '../components/ui/Primitives';
-import type { SanctuarySelection } from '../components/spatial/SanctuaryCanvas';
+import type { SanctuarySelection } from '../components/spatial/SanctuaryScene';
 import { useReducedMotion } from '../utils/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const LazySanctuaryCanvas = React.lazy(
-  () => import('../components/spatial/SanctuaryCanvas'),
+const LazySanctuaryScene = React.lazy(
+  () => import('../components/spatial/SanctuaryView'),
 );
 
 const REFLECTION_PROMPTS = [
@@ -275,7 +275,8 @@ export const HomePage: React.FC = () => {
             <div className="home-scene">
               {showHero3D ? (
                 <Suspense fallback={<div className="home-scene-fallback">Opening your desk…</div>}>
-                  <LazySanctuaryCanvas
+                  <LazySanctuaryScene
+                    viewClassName="home-spatial-view"
                     journals={activeJournals}
                     docs={activeDocs}
                     projects={projects.filter((project) => project.status !== 'archived')}

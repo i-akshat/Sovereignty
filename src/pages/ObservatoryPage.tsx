@@ -5,11 +5,11 @@ import { ArrowUpRight, Compass, EyeOff } from 'lucide-react';
 import { db } from '../db/database';
 import { useUniverse } from '../context/UniverseContext';
 import { Badge, Button, Card } from '../components/ui/Primitives';
-import type { SanctuarySelection } from '../components/spatial/SanctuaryCanvas';
+import type { SanctuarySelection } from '../components/spatial/SanctuaryScene';
 import { useReducedMotion } from '../utils/useReducedMotion';
 
-const LazySanctuaryCanvas = React.lazy(
-  () => import('../components/spatial/SanctuaryCanvas'),
+const LazySanctuaryScene = React.lazy(
+  () => import('../components/spatial/SanctuaryView'),
 );
 
 function hasWebGL(): boolean {
@@ -93,7 +93,8 @@ export const ObservatoryPage: React.FC = () => {
                 </div>
               }
             >
-              <LazySanctuaryCanvas
+              <LazySanctuaryScene
+                viewClassName="observatory-spatial-view"
                 journals={journals}
                 docs={docs}
                 projects={projects}
@@ -105,7 +106,7 @@ export const ObservatoryPage: React.FC = () => {
               />
             </Suspense>
 
-            <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-full bg-[var(--bg-glass)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] pointer-events-none">
+            <div className="absolute z-[22] bottom-3 left-3 px-3 py-1.5 rounded-full bg-[var(--bg-glass)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] pointer-events-none">
               Drag to rotate · Select a journal, note, or project to open it
             </div>
           </div>

@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { UniverseProvider } from './context/UniverseContext';
 import { ErrorBoundary } from './components/shell/ErrorBoundary';
@@ -32,12 +32,6 @@ const SettingsPage = React.lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
 
-const RouteFallback: React.FC = () => (
-  <div className="min-h-[50vh] flex items-center justify-center text-sm text-[var(--text-muted)]">
-    Opening world...
-  </div>
-);
-
 export function App() {
   const base = import.meta.env.BASE_URL || '/';
 
@@ -45,23 +39,21 @@ export function App() {
     <ErrorBoundary>
       <UniverseProvider>
         <BrowserRouter basename={base}>
-          <Suspense fallback={<RouteFallback />}>
-            <Routes>
-              <Route element={<AppShell />}>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/journal" element={<JournalPage />} />
-                <Route path="/journal/:journalId" element={<JournalPage />} />
-                <Route path="/library" element={<LibraryPage />} />
-                <Route path="/atlas" element={<AtlasPage />} />
-                <Route path="/archive" element={<ArchivePage />} />
-                <Route path="/studio" element={<StudioPage />} />
-                <Route path="/observatory" element={<ObservatoryPage />} />
-                <Route path="/publish" element={<PublishPage />} />
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Route>
-            </Routes>
-          </Suspense>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/journal" element={<JournalPage />} />
+              <Route path="/journal/:journalId" element={<JournalPage />} />
+              <Route path="/library" element={<LibraryPage />} />
+              <Route path="/atlas" element={<AtlasPage />} />
+              <Route path="/archive" element={<ArchivePage />} />
+              <Route path="/studio" element={<StudioPage />} />
+              <Route path="/observatory" element={<ObservatoryPage />} />
+              <Route path="/publish" element={<PublishPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
         </BrowserRouter>
       </UniverseProvider>
     </ErrorBoundary>

@@ -192,6 +192,7 @@ export const UserSettingsSchema = z.object({
   fontSize: z.enum(['compact', 'comfortable', 'editorial']).default('comfortable'),
   reducedMotion: z.boolean().default(false),
   enable3D: z.boolean().default(true),
+  qualityTier: z.enum(['auto', 'high', 'medium', 'low']).default('auto'),
   sidebarCollapsed: z.boolean().default(false),
   libraryView: z.enum(['grid', 'list']).default('grid'),
   homeWidgets: z
@@ -236,7 +237,8 @@ export const PublicationRecordSchema = z.object({
 export type PublicationRecord = z.infer<typeof PublicationRecordSchema>;
 
 export const ExportBundleSchema = z.object({
-  schemaVersion: z.number(),
+  // Version 1 bundles remain importable; defaults migrate their settings in memory.
+  schemaVersion: z.number().int().min(1).max(2),
   exportedAt: z.string(),
   application: z.literal('Sovereignty'),
   journals: z.array(JournalSchema),

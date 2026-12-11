@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Database,
   Download,
+  Gauge,
   HardDrive,
   Moon,
   ShieldAlert,
@@ -20,6 +21,7 @@ import {
 } from '../utils/exportImport';
 import { formatBytes } from '../utils/attachments';
 import { Badge, Button, Card, ConfirmDialog } from '../components/ui/Primitives';
+import { useSceneStore } from '../store/sceneStore';
 
 const ACCENT_OPTIONS: Array<{
   id: UserSettings['accentPalette'];
@@ -33,8 +35,20 @@ const ACCENT_OPTIONS: Array<{
   { id: 'plum', label: 'Plum', swatch: '#AE91AD' },
 ];
 
+const QUALITY_OPTIONS = [
+  { id: 'auto', label: 'Automatic', detail: 'Adjusts to keep motion smooth.' },
+  { id: 'high', label: 'High', detail: 'More detail and resolution.' },
+  { id: 'medium', label: 'Balanced', detail: 'A steady middle ground.' },
+  { id: 'low', label: 'Low', detail: 'Fewer objects for older devices.' },
+] as const;
+
 export const SettingsPage: React.FC = () => {
   const { settings, updateUserSettings, notify } = useUniverse();
+  const fps = useSceneStore((state) => state.fps);
+  const drawCalls = useSceneStore((state) => state.drawCalls);
+  const triangles = useSceneStore((state) => state.triangles);
+  const geometries = useSceneStore((state) => state.geometries);
+  const textures = useSceneStore((state) => state.textures);
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const [diag, setDiag] = useState<{
@@ -260,6 +274,55 @@ export const SettingsPage: React.FC = () => {
             />
           </label>
         </div>
+
+        <div className="pt-2 space-y-2 border-t border-[var(--border-subtle)]">
+          <div>
+            <h3 className="text-sm font-medium">3D scene quality</h3>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">Choose detail for this device. Automatic is recommended.</p>
+          </div>
+          <div role="group" aria-label="3D scene quality" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {QUALITY_OPTIONS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={settings.qualityTier === option.id}
+                onClick={() => updateUserSettings({ qualityTier: option.id })}
+                className={`min-h-[48px] px-3 py-2 rounded-[var(--radius-sm)] border text-left transition-colors cursor-pointer ${
+                  settings.qualityTier === option.id
+                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-strong)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-interactive)]'
+                }`}
+              >
+                <span className="block text-xs font-medium">{option.label}</span>
+                <span className="block text-[10px] text-[var(--text-muted)] mt-0.5">{option.detail}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      <Card className="p-5 space-y-4">
+        <div className="flex items-start gap-3">
+          <Gauge className="w-5 h-5 text-[var(--accent)] mt-0.5" />
+          <div>
+            <h2 className="font-editorial text-xl font-medium">Scene performance</h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">Recent renderer measurements from this device. Open Home or the Observatory to refresh them.</p>
+          </div>
+        </div>
+        <dl className="grid grid-cols-2 sm:grid-cols-5 gap-px rounded-[var(--radius-sm)] overflow-hidden border border-[var(--border-subtle)] bg-[var(--border-subtle)]">
+          {[
+            ['Frame rate', fps ? `${fps} fps` : '—'],
+            ['Draw calls', drawCalls.toLocaleString()],
+            ['Triangles', triangles.toLocaleString()],
+            ['Geometry', geometries.toLocaleString()],
+            ['Textures', textures.toLocaleString()],
+          ].map(([label, value]) => (
+            <div key={label} className="bg-[var(--bg-surface)] px-3 py-3">
+              <dt className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">{label}</dt>
+              <dd className="font-mono-tech text-sm text-[var(--text-primary)] mt-1">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </Card>
 
       {/* Local-First Storage & Backup */}

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import Dexie from 'dexie';
 import {
   addKnowledgeLink,
   createValidatedDoc,
@@ -8,6 +9,7 @@ import {
   createValidatedTask,
   db,
   getOrCreateSettings,
+  SovereigntyDB,
   updateSettings,
 } from '../db/database';
 import { clearSampleContent, seedSampleUniverseIfEmpty } from '../db/seed';
@@ -50,6 +52,46 @@ describe('Sovereignty Data Layer, Search & Privacy Publishing', () => {
         ]);
       },
     );
+  });
+
+  it('migrates legacy settings in place and keeps existing journals and entries', async () => {
+    const name = `sovereignty-migration-${Date.now()}`;
+    const legacy = new Dexie(name);
+    legacy.version(1).stores({
+      journals: 'id, name, pinned, favorite, archived, updatedAt',
+      entries: 'id, journalId, entryDate, category, pinned, favorite, archived, milestone, visibility, updatedAt, *tags, *linkedIds',
+      collections: 'id, name, parentId, updatedAt',
+      docs: 'id, collectionId, parentDocId, kind, pinned, favorite, archived, visibility, updatedAt, *tags, *linkedIds',
+      projects: 'id, status, priority, deadline, updatedAt, *tags, *linkedIds',
+      tasks: 'id, projectId, status, priority, dueDate, isMilestone, updatedAt',
+      goals: 'id, horizon, completed, updatedAt',
+      links: 'id, sourceId, targetId, sourceType, targetType',
+      publications: 'id, visibilityMode, slug, exportedAt',
+      settings: 'id',
+    });
+    await legacy.open();
+    await legacy.table('settings').put({ id: 'user-settings', theme: 'dark' });
+    await legacy.table('journals').put({ id: 'journal-preserved', name: 'Winter pages' });
+    await legacy.table('entries').put({ id: 'entry-preserved', journalId: 'journal-preserved', title: 'First snow' });
+    legacy.close();
+
+    const migrated = new SovereigntyDB(name);
+    await migrated.open();
+    expect((await migrated.settings.get('user-settings'))?.qualityTier).toBe('auto');
+    expect((await migrated.journals.get('journal-preserved'))?.name).toBe('Winter pages');
+    expect((await migrated.entries.get('entry-preserved'))?.title).toBe('First snow');
+    await migrated.delete();
+  });
+
+  it('imports schema 1 backups and fills the new quality setting with automatic', async () => {
+    const legacyBundle = await exportUniverseBundle();
+    legacyBundle.schemaVersion = 1;
+    if (legacyBundle.settings) {
+      delete (legacyBundle.settings as Partial<typeof legacyBundle.settings>).qualityTier;
+    }
+
+    await importUniverseBundle(JSON.stringify(legacyBundle), 'replace');
+    expect((await getOrCreateSettings()).qualityTier).toBe('auto');
   });
 
   it('creates, renames, and persists journals and entries locally', async () => {

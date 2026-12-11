@@ -532,7 +532,7 @@ select:focus {
 .home-scene-card::before,
 .home-scene-card::after {
   position: absolute;
-  z-index: 1;
+  z-index: 21;
   content: '';
   pointer-events: none;
 }
@@ -552,7 +552,7 @@ select:focus {
 
 .home-scene-label {
   position: absolute;
-  z-index: 2;
+  z-index: 22;
   top: 27px;
   right: 29px;
   left: 29px;
@@ -569,19 +569,55 @@ select:focus {
   inset: 24px 0 18px;
 }
 
-.home-scene canvas {
+.universe-canvas {
+  position: fixed !important;
+  z-index: 20;
+  inset: 0;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  pointer-events: none;
+}
+
+.universe-canvas > canvas {
   display: block;
   width: 100% !important;
   height: 100% !important;
 }
 
-.spatial-canvas canvas {
-  cursor: grab;
-  touch-action: pan-y;
+.universe-canvas-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  background: var(--bg-void);
+  pointer-events: none;
 }
 
-.spatial-canvas canvas:active {
+.spatial-view {
+  position: absolute !important;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y;
+  pointer-events: auto;
+}
+
+.spatial-view canvas {
+  cursor: grab;
+}
+
+.spatial-view canvas:active {
   cursor: grabbing;
+}
+
+.home-scene-caption,
+.home-scene-selection {
+  z-index: 22;
 }
 
 .home-scene-fallback {
@@ -636,7 +672,7 @@ select:focus {
 .home-scene-caption,
 .home-scene-selection {
   position: absolute;
-  z-index: 2;
+  z-index: 22;
   right: 28px;
   bottom: 24px;
   left: 28px;
@@ -1038,12 +1074,15 @@ select:focus {
   .home-wrap { width: min(100% - 36px, 560px); }
   .home-hero { grid-template-columns: 1fr; gap: 28px; padding: 46px 0 55px; }
   .home-greeting { margin-top: 27px; }
-  .home-hero h1 { font-size: clamp(53px, 15vw, 72px); }
+  .home-hero h1 { font-size: clamp(40px, 11vw, 46px); line-height: 1.02; }
   .home-deck { margin-top: 19px; font-size: 14px; }
   .home-hero-actions { gap: 4px; margin-top: 21px; }
   .home-hero-actions button { min-height: 42px; }
   .home-scene-card { min-height: 280px; }
   .home-scene-label { top: 24px; }
+  .home-scene-caption,
+  .home-scene-selection { right: 20px; bottom: 20px; left: 20px; gap: 8px; font-size: 16px; }
+  .home-scene-caption small { max-width: 48%; text-align: right; }
   .home-customize { bottom: 8px; }
   .home-samples { align-items: flex-start; flex-direction: column; gap: 10px; }
   .home-ledger { grid-template-columns: repeat(2, 1fr); gap: 21px 12px; padding: 26px 0 44px; }

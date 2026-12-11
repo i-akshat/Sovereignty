@@ -22,7 +22,7 @@ import {
   type UserSettings,
 } from '../types/sovereignty';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export class SovereigntyDB extends Dexie {
   journals!: Table<Journal, string>;
@@ -51,6 +51,28 @@ export class SovereigntyDB extends Dexie {
       publications: 'id, visibilityMode, slug, exportedAt',
       settings: 'id',
     });
+    this.version(2)
+      .stores({
+        journals: 'id, name, pinned, favorite, archived, updatedAt',
+        entries:
+          'id, journalId, entryDate, category, pinned, favorite, archived, milestone, visibility, updatedAt, *tags, *linkedIds',
+        collections: 'id, name, parentId, updatedAt',
+        docs: 'id, collectionId, parentDocId, kind, pinned, favorite, archived, visibility, updatedAt, *tags, *linkedIds',
+        projects: 'id, status, priority, deadline, updatedAt, *tags, *linkedIds',
+        tasks: 'id, projectId, status, priority, dueDate, isMilestone, updatedAt',
+        goals: 'id, horizon, completed, updatedAt',
+        links: 'id, sourceId, targetId, sourceType, targetType',
+        publications: 'id, visibilityMode, slug, exportedAt',
+        settings: 'id',
+      })
+      .upgrade(async (tx) => {
+        const existing = await tx.table('settings').get('user-settings');
+        if (!existing || typeof existing !== 'object') return;
+        const qualityTier = ['auto', 'high', 'medium', 'low'].includes(existing.qualityTier)
+          ? existing.qualityTier
+          : 'auto';
+        await tx.table('settings').put({ ...existing, qualityTier });
+      });
   }
 }
 

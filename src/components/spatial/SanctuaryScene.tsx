@@ -1,8 +1,9 @@
 import React, { useMemo, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Float, Html, Line, OrbitControls, Sparkles } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
+import { Float, Html, Line, OrbitControls, PerspectiveCamera, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Journal, LibraryDoc, Project } from '../../types/sovereignty';
+import { useSceneStore } from '../../store/sceneStore';
 
 export interface SanctuarySelection {
   kind: 'journal' | 'doc' | 'project';
@@ -242,7 +243,7 @@ const OrbitingVolume: React.FC<{
   );
 };
 
-export const SanctuaryCanvas: React.FC<SanctuaryCanvasProps> = ({
+export const SanctuaryScene: React.FC<SanctuaryCanvasProps> = ({
   journals,
   docs,
   projects,
@@ -252,8 +253,12 @@ export const SanctuaryCanvas: React.FC<SanctuaryCanvasProps> = ({
   interactiveOrbit = true,
   onSelect,
 }) => {
+  const quality = useSceneStore((state) => state.effectiveQuality);
+  const visibleJournals = quality === 'low' ? journals.slice(0, 6) : quality === 'medium' ? journals.slice(0, 9) : journals.slice(0, 12);
+  const visibleDocs = quality === 'low' ? docs.slice(0, 3) : quality === 'medium' ? docs.slice(0, 5) : docs.slice(0, 7);
+  const visibleProjects = quality === 'low' ? projects.slice(0, 2) : projects.slice(0, 4);
   const journalOrbit = useMemo(() => {
-    return journals.slice(0, 12).map((j, idx, arr) => {
+    return visibleJournals.map((j, idx, arr) => {
       const angle = (idx / Math.max(1, arr.length)) * Math.PI * 2 + 0.3;
       const r = 2.85;
       return {
@@ -265,7 +270,7 @@ export const SanctuaryCanvas: React.FC<SanctuaryCanvasProps> = ({
         ] as [number, number, number],
       };
     });
-  }, [journals]);
+  }, [visibleJournals]);
 
   const knowledgeNodes = useMemo(() => {
     const list: Array<{
@@ -278,8 +283,8 @@ export const SanctuaryCanvas: React.FC<SanctuaryCanvasProps> = ({
       pos: [number, number, number];
     }> = [];
 
-    docs.slice(0, 7).forEach((d, idx) => {
-      const angle = (idx / 7) * Math.PI * 2 + 0.6;
+    visibleDocs.forEach((d, idx) => {
+      const angle = (idx / Math.max(1, visibleDocs.length)) * Math.PI * 2 + 0.6;
       const r = 3.65;
       list.push({
         kind: 'doc',
@@ -292,8 +297,8 @@ export const SanctuaryCanvas: React.FC<SanctuaryCanvasProps> = ({
       });
     });
 
-    projects.slice(0, 4).forEach((p, idx) => {
-      const angle = (idx / 4) * Math.PI * 2 + 1.0;
+    visibleProjects.forEach((p, idx) => {
+      const angle = (idx / Math.max(1, visibleProjects.length)) * Math.PI * 2 + 1.0;
       const r = 3.95;
       list.push({
         kind: 'project',
@@ -306,16 +311,11 @@ export const SanctuaryCanvas: React.FC<SanctuaryCanvasProps> = ({
       });
     });
     return list;
-  }, [docs, projects]);
+  }, [visibleDocs, visibleProjects]);
 
   return (
-    <Canvas
-      dpr={[1, 1.35]}
-      frameloop={reducedMotion ? 'demand' : 'always'}
-      camera={{ position: [0, 2.35, 7.2], fov: 44 }}
-      gl={{ antialias: true, powerPreference: 'default' }}
-      className="spatial-canvas"
-    >
+    <>
+      <PerspectiveCamera makeDefault position={[0, 2.35, 7.2]} fov={44} />
       <ShaderAtmosphere theme={theme} reducedMotion={reducedMotion} />
 
       <ambientLight intensity={theme === 'dark' ? 1.35 : 1.45} />
@@ -340,9 +340,9 @@ export const SanctuaryCanvas: React.FC<SanctuaryCanvasProps> = ({
         />
       </mesh>
 
-      {!reducedMotion && (
+      {!reducedMotion && quality !== 'low' && (
         <Sparkles
-          count={22}
+          count={quality === 'high' ? 22 : 12}
           scale={[8, 2.8, 7]}
           size={1.1}
           speed={0.08}
@@ -403,8 +403,8 @@ export const SanctuaryCanvas: React.FC<SanctuaryCanvasProps> = ({
           dampingFactor={0.08}
         />
       )}
-    </Canvas>
+    </>
   );
 };
 
-export default SanctuaryCanvas;
+export default SanctuaryScene;
