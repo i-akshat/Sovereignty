@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 · 2026-12-11
+
+- Corrected the 3D scene's radial glow so its center light renders consistently.
+- Raised ambient and directional light and brightened the journal covers, page block, and desk surface so the collection reads clearly in the dark theme.
+- Kept the scene low motion and the palette restrained while improving contrast.
+
 ## 1.2.0 · 2026-12-11
 
 ### What changed

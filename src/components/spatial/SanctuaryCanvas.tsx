@@ -89,17 +89,17 @@ const ShaderAtmosphere: React.FC<{ theme: 'dark' | 'light'; reducedMotion: boole
       float n2 = noise(uv * 6.5 - vec2(uTime * 0.04, uTime * 0.02));
       float nebula = n1 * 0.65 + n2 * 0.35;
 
-      vec3 darkVoid = vec3(0.045, 0.065, 0.052);
-      vec3 darkBronze = vec3(0.22, 0.19, 0.15);
-      vec3 darkSlate = vec3(0.09, 0.14, 0.11);
+      vec3 darkVoid = vec3(0.085, 0.105, 0.082);
+      vec3 darkBronze = vec3(0.27, 0.21, 0.16);
+      vec3 darkSlate = vec3(0.13, 0.16, 0.12);
 
       vec3 lightParchment = vec3(0.88, 0.87, 0.80);
       vec3 lightGold = vec3(0.60, 0.43, 0.33);
       vec3 lightSlate = vec3(0.75, 0.78, 0.71);
 
-      float glow = smoothstep(0.75, 0.05, dist) * (0.35 + nebula * 0.55);
+      float glow = (1.0 - smoothstep(0.05, 0.8, dist)) * (0.45 + nebula * 0.5);
       vec3 darkColor = mix(darkVoid, darkSlate, nebula * 0.28);
-      darkColor = mix(darkColor, darkBronze, glow * 0.22);
+      darkColor = mix(darkColor, darkBronze, glow * 0.32);
 
       vec3 lightColor = mix(lightParchment, lightSlate, nebula * 0.2);
       lightColor = mix(lightColor, lightGold, glow * 0.14);
@@ -146,21 +146,21 @@ const CentralSanctuaryCodex: React.FC<{ reducedMotion: boolean }> = ({ reducedMo
           {/* Front & Back Covers */}
           <mesh position={[0, 0, 0.095]}>
             <boxGeometry args={[0.96, 1.32, 0.035]} />
-            <meshStandardMaterial color="#283a2d" roughness={0.76} metalness={0.05} />
+            <meshStandardMaterial color="#435b49" emissive="#18291e" emissiveIntensity={0.24} roughness={0.76} metalness={0.02} />
           </mesh>
           <mesh position={[0, 0, -0.095]}>
             <boxGeometry args={[0.96, 1.32, 0.035]} />
-            <meshStandardMaterial color="#283a2d" roughness={0.76} metalness={0.05} />
+            <meshStandardMaterial color="#435b49" emissive="#18291e" emissiveIntensity={0.24} roughness={0.76} metalness={0.02} />
           </mesh>
           {/* Spine */}
           <mesh position={[-0.47, 0, 0]}>
             <boxGeometry args={[0.06, 1.33, 0.22]} />
-            <meshStandardMaterial color="#a9735f" roughness={0.56} metalness={0.24} />
+            <meshStandardMaterial color="#b67f65" emissive="#32190f" emissiveIntensity={0.14} roughness={0.66} metalness={0.02} />
           </mesh>
           {/* Cream Paper Page Block */}
           <mesh position={[0.01, 0, 0]}>
             <boxGeometry args={[0.9, 1.24, 0.15]} />
-            <meshStandardMaterial color="#e8e1d2" roughness={0.92} metalness={0.01} />
+            <meshStandardMaterial color="#f1e9d8" roughness={0.92} metalness={0.01} />
           </mesh>
           {/* Gold Embossed Cover Medallion */}
           <mesh position={[0.04, 0.06, 0.116]}>
@@ -233,8 +233,8 @@ const OrbitingVolume: React.FC<{
           color={journal.accentColor || '#BD8B6E'}
           roughness={0.42}
           metalness={0.08}
-          emissive={hovered ? journal.accentColor || '#bd8b6e' : '#000000'}
-          emissiveIntensity={hovered ? 0.12 : 0}
+          emissive={journal.accentColor || '#bd8b6e'}
+          emissiveIntensity={hovered ? 0.2 : 0.09}
         />
       </mesh>
       {/* A narrow cloth spine */}
@@ -328,22 +328,23 @@ export const SanctuaryCanvas: React.FC<SanctuaryCanvasProps> = ({
     >
       <ShaderAtmosphere theme={theme} reducedMotion={reducedMotion} />
 
-      <ambientLight intensity={theme === 'dark' ? 0.82 : 1.1} />
+      <ambientLight intensity={theme === 'dark' ? 1.35 : 1.45} />
       <spotLight
         position={[3.5, 7, 4.5]}
         angle={0.55}
-        penumbra={0.8}
-        intensity={theme === 'dark' ? 1.25 : 1.5}
+        penumbra={0.9}
+        intensity={theme === 'dark' ? 2.2 : 1.8}
         color="#ead6c2"
       />
-      <pointLight position={[-4.5, 2, -4]} intensity={0.42} color="#9ead9a" />
+      <pointLight position={[-4.5, 2, -4]} intensity={theme === 'dark' ? 0.82 : 0.55} color="#b2c09f" />
+      <directionalLight position={[0, 3, 6]} intensity={theme === 'dark' ? 0.75 : 0.45} color="#f3dfc9" />
 
       <CentralSanctuaryCodex reducedMotion={reducedMotion} />
 
       <mesh position={[0, -1.55, 0]}>
         <boxGeometry args={[7.6, 0.12, 4.2]} />
         <meshStandardMaterial
-          color={theme === 'dark' ? '#29342c' : '#c8c1b4'}
+          color={theme === 'dark' ? '#505847' : '#d2c8b6'}
           roughness={0.92}
           metalness={0.02}
         />
