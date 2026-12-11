@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { View } from '@react-three/drei';
 import { useSceneStore, type QualityTier } from '../../store/sceneStore';
@@ -70,6 +70,28 @@ function CanvasWakeEvents() {
   return null;
 }
 
+function InitialCompileReadiness() {
+  const { gl, invalidate } = useThree();
+  const setRendererReady = useSceneStore((state) => state.setRendererReady);
+  const frames = useRef(0);
+  const completed = useRef(false);
+
+  useFrame(() => {
+    if (completed.current) return;
+    frames.current += 1;
+    if ((gl.info.programs?.length ?? 0) > 0) {
+      completed.current = true;
+      setRendererReady(true);
+      return;
+    }
+    if (frames.current < 3 && typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => invalidate());
+    }
+  });
+
+  return null;
+}
+
 export const UniverseCanvas: React.FC<UniverseCanvasProps> = ({
   eventSource,
   qualityPreference,
@@ -81,8 +103,49 @@ export const UniverseCanvas: React.FC<UniverseCanvasProps> = ({
   const setQualityPreference = useSceneStore((state) => state.setQualityPreference);
   const setReducedMotion = useSceneStore((state) => state.setReducedMotion);
   const setWebglAvailable = useSceneStore((state) => state.setWebglAvailable);
+  const setRendererReady = useSceneStore((state) => state.setRendererReady);
+  const setEffectiveQuality = useSceneStore((state) => state.setEffectiveQuality);
   const quality = qualityPreference === 'auto' ? effectiveQuality : qualityPreference;
   const dpr = quality === 'high' ? [1, 1.5] as [number, number] : quality === 'medium' ? [1, 1.25] as [number, number] : 0.85;
+  const [documentVisible, setDocumentVisible] = useState(() => typeof document === 'undefined' || !document.hidden);
+
+  useEffect(() => {
+    const update = () => setDocumentVisible(!document.hidden);
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+
+  useEffect(() => {
+    if (qualityPreference !== 'auto' || typeof navigator === 'undefined') return;
+    type BatteryLike = {
+      charging: boolean;
+      level: number;
+      addEventListener: (event: 'chargingchange' | 'levelchange', callback: () => void) => void;
+      removeEventListener: (event: 'chargingchange' | 'levelchange', callback: () => void) => void;
+    };
+    const batteryNavigator = navigator as Navigator & { getBattery?: () => Promise<BatteryLike> };
+    let battery: BatteryLike | null = null;
+    let limited = false;
+    const applyBatteryPreference = () => {
+      if (!battery) return;
+      const shouldLimit = !battery.charging && battery.level <= 0.18;
+      if (shouldLimit === limited) return;
+      limited = shouldLimit;
+      const store = useSceneStore.getState();
+      if (shouldLimit) store.setEffectiveQuality('low');
+      else if (store.effectiveQuality === 'low') setEffectiveQuality('medium');
+    };
+    void batteryNavigator.getBattery?.().then((value) => {
+      battery = value;
+      value.addEventListener('chargingchange', applyBatteryPreference);
+      value.addEventListener('levelchange', applyBatteryPreference);
+      applyBatteryPreference();
+    }).catch(() => {});
+    return () => {
+      battery?.removeEventListener('chargingchange', applyBatteryPreference);
+      battery?.removeEventListener('levelchange', applyBatteryPreference);
+    };
+  }, [qualityPreference, setEffectiveQuality]);
 
   useEffect(() => {
     setQualityPreference(qualityPreference);
@@ -96,7 +159,8 @@ export const UniverseCanvas: React.FC<UniverseCanvasProps> = ({
   const handleCreated = useCallback(({ gl }: { gl: import('three').WebGLRenderer }) => {
     gl.setClearColor(0x000000, 0);
     setWebglAvailable(true);
-  }, [setWebglAvailable]);
+    setRendererReady(false);
+  }, [setWebglAvailable, setRendererReady]);
 
   if (!enabled) return null;
 
@@ -105,7 +169,7 @@ export const UniverseCanvas: React.FC<UniverseCanvasProps> = ({
       className="universe-canvas"
       eventSource={eventSource}
       eventPrefix="client"
-      frameloop={sceneActive && !reducedMotion ? 'always' : 'demand'}
+      frameloop={sceneActive && documentVisible && !reducedMotion ? 'always' : 'demand'}
       dpr={dpr}
       gl={{ alpha: true, antialias: quality !== 'low', powerPreference: 'low-power' }}
       onCreated={handleCreated}
@@ -113,6 +177,7 @@ export const UniverseCanvas: React.FC<UniverseCanvasProps> = ({
     >
       <CanvasWakeEvents />
       <PerformanceTelemetry />
+      <InitialCompileReadiness />
       <View.Port />
     </Canvas>
   );
