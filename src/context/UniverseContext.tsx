@@ -25,6 +25,10 @@ interface UniverseContextValue {
   setQuickCaptureOpen: (open: boolean) => void;
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
+  introOpen: boolean;
+  introForceReplay: boolean;
+  replayIntro: () => void;
+  completeIntro: () => void;
   toasts: ToastMessage[];
   notify: (toast: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
@@ -36,6 +40,8 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [ready, setReady] = useState(false);
   const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [introOpen, setIntroOpen] = useState(true);
+  const [introForceReplay, setIntroForceReplay] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const liveSettings = useLiveQuery(() => db.settings.get('user-settings'), []);
@@ -105,6 +111,19 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     await updateSettings(patch);
   }, []);
 
+  const replayIntro = useCallback(() => {
+    setIntroForceReplay(true);
+    setIntroOpen(true);
+  }, []);
+
+  const completeIntro = useCallback(() => {
+    setIntroOpen(false);
+    setIntroForceReplay(false);
+    if (!settings.introSeen) {
+      updateSettings({ introSeen: true }).catch(() => {});
+    }
+  }, [settings.introSeen]);
+
   return (
     <UniverseContext.Provider
       value={{
@@ -115,6 +134,10 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setQuickCaptureOpen,
         searchOpen,
         setSearchOpen,
+        introOpen,
+        introForceReplay,
+        replayIntro,
+        completeIntro,
         toasts,
         notify,
         dismissToast,

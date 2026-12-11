@@ -13,6 +13,10 @@ describe('Sovereignty End-to-End Component Workflows', () => {
 
   it('renders Personal Home with seeded sample universe and allows theme & reduced-motion updates', async () => {
     render(<App />);
+    const enterBtn = screen.queryByRole('button', { name: /Enter Sanctuary/i });
+    if (enterBtn) {
+      await userEvent.click(enterBtn);
+    }
     await waitFor(() => {
       expect(screen.getByText(/Welcome back/i)).toBeInTheDocument();
       expect(screen.getByText(/Example Universe Loaded/i)).toBeInTheDocument();
@@ -40,6 +44,10 @@ describe('Sovereignty End-to-End Component Workflows', () => {
 
   it('opens Quick Capture and saves a new Studio task', async () => {
     render(<App />);
+    const enterBtn = screen.queryByRole('button', { name: /Enter Sanctuary/i });
+    if (enterBtn) {
+      await userEvent.click(enterBtn);
+    }
     await waitFor(() => {
       expect(screen.getByText(/Welcome back/i)).toBeInTheDocument();
     });

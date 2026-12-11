@@ -1,41 +1,25 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
   GitBranch,
   List,
-  Minus,
   Network,
-  Plus,
-  RotateCcw,
   Search,
 } from 'lucide-react';
 import { addKnowledgeLink, db } from '../db/database';
 import { useUniverse } from '../context/UniverseContext';
 import { Badge, Button, Card, EmptyState, Modal } from '../components/ui/Primitives';
+import type { AtlasNodeItem } from '../components/charts/AtlasGraphChart';
 
-interface GraphNode {
-  id: string;
-  type: 'entry' | 'doc' | 'project';
-  title: string;
-  subtitle: string;
-  tags: string[];
-  route: string;
-  x: number;
-  y: number;
-  degree: number;
-}
-
-const TYPE_COLOR: Record<GraphNode['type'], string> = {
-  entry: '#C8A263',
-  doc: '#7899B2',
-  project: '#7DA689',
-};
+const LazyAtlasGraphChart = React.lazy(
+  () => import('../components/charts/AtlasGraphChart'),
+);
 
 export const AtlasPage: React.FC = () => {
   const navigate = useNavigate();
-  const { notify } = useUniverse();
+  const { settings, notify } = useUniverse();
 
   const entries = useLiveQuery(() => db.entries.toArray(), []) ?? [];
   const docs = useLiveQuery(() => db.docs.toArray(), []) ?? [];
@@ -47,21 +31,13 @@ export const AtlasPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
-  // Zoom & Pan state
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [dragging, setDragging] = useState(false);
-  const [dragOrigin, setDragOrigin] = useState({ x: 0, y: 0 });
-
-  // Connect modal
   const [connectModalOpen, setConnectModalOpen] = useState(false);
   const [sourceId, setSourceId] = useState('');
   const [targetId, setTargetId] = useState('');
   const [edgeLabel, setEdgeLabel] = useState('relates to');
 
-  // Build clustered orbital coordinates deterministically for crisp, non-jittery layout
   const { nodes, visibleEdges } = useMemo(() => {
-    const raw: Array<Omit<GraphNode, 'x' | 'y' | 'degree'>> = [];
+    const raw: Array<Omit<AtlasNodeItem, 'degree'>> = [];
 
     for (const e of entries) {
       if (e.archived) continue;
@@ -114,44 +90,17 @@ export const AtlasPage: React.FC = () => {
       degreeMap.set(edge.targetId, (degreeMap.get(edge.targetId) ?? 0) + 1);
     }
 
-    // Group into three regional clusters around center (450, 300)
-    const centers: Record<GraphNode['type'], { cx: number; cy: number }> = {
-      entry: { cx: 260, cy: 230 },
-      doc: { cx: 630, cy: 230 },
-      project: { cx: 450, cy: 430 },
-    };
+    const items: AtlasNodeItem[] = filtered.map((item) => ({
+      ...item,
+      degree: degreeMap.get(item.id) ?? 0,
+    }));
 
-    const grouped: Record<GraphNode['type'], typeof filtered> = {
-      entry: [],
-      doc: [],
-      project: [],
-    };
-    for (const item of filtered) {
-      grouped[item.type].push(item);
-    }
-
-    const positioned: GraphNode[] = [];
-    (['entry', 'doc', 'project'] as const).forEach((groupType) => {
-      const list = grouped[groupType];
-      const { cx, cy } = centers[groupType];
-      list.forEach((item, idx) => {
-        const angle = (idx / Math.max(1, list.length)) * Math.PI * 2 - Math.PI / 2;
-        const radius = list.length <= 1 ? 0 : 75 + (idx % 3) * 40;
-        positioned.push({
-          ...item,
-          x: cx + Math.cos(angle) * radius,
-          y: cy + Math.sin(angle) * radius,
-          degree: degreeMap.get(item.id) ?? 0,
-        });
-      });
-    });
-
-    const nodeIds = new Set(positioned.map((n) => n.id));
+    const nodeIds = new Set(items.map((n) => n.id));
     const filteredEdges = links.filter(
       (l) => nodeIds.has(l.sourceId) && nodeIds.has(l.targetId),
     );
 
-    return { nodes: positioned, visibleEdges: filteredEdges };
+    return { nodes: items, visibleEdges: filteredEdges };
   }, [entries, docs, projects, links, typeFilter, searchQuery]);
 
   const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
@@ -180,17 +129,16 @@ export const AtlasPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
           <div className="text-xs uppercase tracking-[0.16em] text-[var(--accent-strong)]">
             World III · Atlas
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-medium mt-1">
+          <h1 className="font-display text-3xl sm:text-4xl font-medium mt-1">
             Knowledge Constellation
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Explore how your journal entries, library notes, and studio projects illuminate one another.
+            Physics-driven constellation of your journal entries, library notes, and studio projects. Drag nodes, scroll to zoom, or click to inspect.
           </p>
         </div>
 
@@ -219,7 +167,7 @@ export const AtlasPage: React.FC = () => {
               }`}
             >
               <Network className="w-3.5 h-3.5" />
-              Graph
+              Constellation
             </button>
             <button
               type="button"
@@ -231,7 +179,7 @@ export const AtlasPage: React.FC = () => {
               }`}
             >
               <List className="w-3.5 h-3.5" />
-              List
+              Index List
             </button>
           </div>
         </div>
@@ -284,171 +232,31 @@ export const AtlasPage: React.FC = () => {
         />
       ) : viewMode === 'graph' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-8 relative rounded-[var(--radius-lg)] border border-[var(--border-medium)] bg-[var(--bg-surface)] overflow-hidden min-h-[440px]">
-            {/* Legend & Zoom controls */}
-            <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-2 bg-[var(--bg-glass)] backdrop-blur-sm px-3 py-1.5 rounded-full border border-[var(--border-subtle)] text-[11px]">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#C8A263]" /> Journal
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#7899B2]" /> Library
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#7DA689]" /> Project
-              </span>
-            </div>
-
-            <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1 bg-[var(--bg-glass)] backdrop-blur-sm p-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)]">
-              <button
-                type="button"
-                aria-label="Zoom out"
-                onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2))))}
-                className="p-1.5 hover:bg-[var(--bg-interactive)] rounded cursor-pointer"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <span className="text-[11px] px-1.5 font-mono-tech">{Math.round(zoom * 100)}%</span>
-              <button
-                type="button"
-                aria-label="Zoom in"
-                onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.15).toFixed(2))))}
-                className="p-1.5 hover:bg-[var(--bg-interactive)] rounded cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                aria-label="Reset view"
-                onClick={() => {
-                  setZoom(1);
-                  setPan({ x: 0, y: 0 });
-                }}
-                className="p-1.5 hover:bg-[var(--bg-interactive)] rounded cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <svg
-              role="img"
-              aria-label="Interactive knowledge graph"
-              viewBox="0 0 900 580"
-              className="w-full h-[460px] sm:h-[520px] select-none touch-none cursor-grab active:cursor-grabbing"
-              onPointerDown={(e) => {
-                if ((e.target as HTMLElement).dataset.nodeId) return;
-                setDragging(true);
-                setDragOrigin({ x: e.clientX - pan.x, y: e.clientY - pan.y });
-              }}
-              onPointerMove={(e) => {
-                if (!dragging) return;
-                setPan({ x: e.clientX - dragOrigin.x, y: e.clientY - dragOrigin.y });
-              }}
-              onPointerUp={() => setDragging(false)}
-              onPointerLeave={() => setDragging(false)}
-              onWheel={(e) => {
-                e.preventDefault();
-                const delta = e.deltaY < 0 ? 0.1 : -0.1;
-                setZoom((z) => Math.min(2.2, Math.max(0.5, Number((z + delta).toFixed(2)))));
-              }}
+          <div className="lg:col-span-8 folio-frame rounded-[var(--radius-lg)] overflow-hidden relative min-h-[460px]">
+            <Suspense
+              fallback={
+                <div className="h-[460px] flex items-center justify-center text-xs text-[var(--text-muted)]">
+                  Mapping knowledge constellation...
+                </div>
+              }
             >
-              <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
-                {/* Subtle orbital cluster rings */}
-                <circle
-                  cx={260}
-                  cy={230}
-                  r={145}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeOpacity={0.07}
-                  strokeDasharray="4 6"
-                />
-                <circle
-                  cx={630}
-                  cy={230}
-                  r={145}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeOpacity={0.07}
-                  strokeDasharray="4 6"
-                />
-                <circle
-                  cx={450}
-                  cy={430}
-                  r={120}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeOpacity={0.07}
-                  strokeDasharray="4 6"
-                />
-
-                {/* Connection Edges */}
-                {visibleEdges.map((edge) => {
-                  const s = nodeMap.get(edge.sourceId);
-                  const t = nodeMap.get(edge.targetId);
-                  if (!s || !t) return null;
-                  const highlighted =
-                    selectedNodeId === s.id || selectedNodeId === t.id;
-                  return (
-                    <line
-                      key={edge.id}
-                      x1={s.x}
-                      y1={s.y}
-                      x2={t.x}
-                      y2={t.y}
-                      stroke={highlighted ? '#DFC088' : 'currentColor'}
-                      strokeOpacity={highlighted ? 0.85 : 0.22}
-                      strokeWidth={highlighted ? 2.2 : 1.2}
-                    />
-                  );
-                })}
-
-                {/* Nodes */}
-                {nodes.map((node) => {
-                  const isSelected = selectedNodeId === node.id;
-                  const r = Math.min(18, 9 + node.degree * 2);
-                  return (
-                    <g
-                      key={node.id}
-                      data-node-id={node.id}
-                      transform={`translate(${node.x}, ${node.y})`}
-                      onClick={() => setSelectedNodeId(node.id)}
-                      className="cursor-pointer"
-                    >
-                      {isSelected && (
-                        <circle
-                          r={r + 7}
-                          fill="none"
-                          stroke={TYPE_COLOR[node.type]}
-                          strokeOpacity={0.65}
-                          strokeWidth={1.8}
-                        />
-                      )}
-                      <circle
-                        r={r}
-                        fill={TYPE_COLOR[node.type]}
-                        fillOpacity={isSelected ? 1 : 0.88}
-                        stroke="#111114"
-                        strokeWidth={1.5}
-                      />
-                      <text
-                        y={r + 14}
-                        textAnchor="middle"
-                        fill="currentColor"
-                        fontSize="11"
-                        opacity={isSelected ? 1 : 0.8}
-                      >
-                        {node.title.length > 22 ? `${node.title.slice(0, 20)}…` : node.title}
-                      </text>
-                    </g>
-                  );
-                })}
-              </g>
-            </svg>
+              <LazyAtlasGraphChart
+                nodes={nodes}
+                edges={visibleEdges}
+                selectedNodeId={selectedNodeId}
+                theme={settings.theme}
+                reducedMotion={settings.reducedMotion}
+                onSelectNode={setSelectedNodeId}
+              />
+            </Suspense>
+            <div className="px-4 py-2 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] flex flex-wrap justify-between gap-2">
+              <span>{nodes.length} nodes · {visibleEdges.length} connections</span>
+              <span>Drag nodes to rearrange · Scroll to zoom · Click to inspect</span>
+            </div>
           </div>
 
-          {/* Node Inspector Side Panel */}
           <aside className="lg:col-span-4">
-            <Card className="p-5 space-y-4">
+            <Card className="p-5 space-y-4 folio-frame">
               {selectedNode ? (
                 <>
                   <div className="flex items-start justify-between gap-2">
@@ -520,10 +328,9 @@ export const AtlasPage: React.FC = () => {
           </aside>
         </div>
       ) : (
-        /* Accessible List Alternative */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {nodes.map((node) => (
-            <Card key={node.id} onClick={() => navigate(node.route)} className="p-4">
+            <Card key={node.id} onClick={() => navigate(node.route)} className="p-4 folio-frame">
               <div className="flex items-center justify-between gap-2">
                 <Badge tone="accent">{node.subtitle}</Badge>
                 <span className="text-[11px] text-[var(--text-muted)]">
@@ -548,7 +355,6 @@ export const AtlasPage: React.FC = () => {
         </div>
       )}
 
-      {/* Connect Two Nodes Modal */}
       <Modal
         open={connectModalOpen}
         onClose={() => setConnectModalOpen(false)}
@@ -598,7 +404,11 @@ export const AtlasPage: React.FC = () => {
             <Button type="button" variant="ghost" onClick={() => setConnectModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" disabled={!sourceId || !targetId || sourceId === targetId}>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={!sourceId || !targetId || sourceId === targetId}
+            >
               Create Connection
             </Button>
           </div>

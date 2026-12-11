@@ -22,22 +22,22 @@
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg-void: #0b0b0e;
-  --bg-surface: #121216;
-  --bg-elevated: #18181e;
-  --bg-interactive: #21212a;
-  --bg-glass: rgba(18, 18, 22, 0.84);
+  --bg-void: #070709;
+  --bg-surface: #0e0e13;
+  --bg-elevated: #15151c;
+  --bg-interactive: #1d1d26;
+  --bg-glass: rgba(10, 10, 14, 0.78);
 
-  --text-primary: #f2ece1;
-  --text-secondary: #b4ab9c;
-  --text-muted: #7d766b;
+  --text-primary: #f4eee3;
+  --text-secondary: #b7ae9e;
+  --text-muted: #7e776b;
 
-  --border-subtle: rgba(242, 236, 225, 0.08);
-  --border-medium: rgba(242, 236, 225, 0.14);
-  --border-strong: rgba(242, 236, 225, 0.24);
+  --border-subtle: rgba(216, 185, 121, 0.11);
+  --border-medium: rgba(216, 185, 121, 0.2);
+  --border-strong: rgba(216, 185, 121, 0.36);
 
-  --shadow-ambient: 0 12px 36px -12px rgba(0, 0, 0, 0.65);
-  --shadow-card: 0 4px 20px -4px rgba(0, 0, 0, 0.45);
+  --shadow-ambient: 0 24px 64px -16px rgba(0, 0, 0, 0.8);
+  --shadow-card: 0 8px 30px -8px rgba(0, 0, 0, 0.55);
 
   --status-success: #79a385;
   --status-warning: #d6a95c;

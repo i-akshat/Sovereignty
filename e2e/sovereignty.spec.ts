@@ -16,7 +16,12 @@ test.describe('Sovereignty Full-Stack E2E Verification', () => {
     });
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Welcome back/i })).toBeVisible();
+    // Verify Cinematic Opening Sequence renders and can be entered smoothly
+    const enterBtn = page.getByRole('button', { name: /Enter Sanctuary/i });
+    if (await enterBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
+      await enterBtn.click();
+    }
+    await expect(page.getByRole('heading', { name: /Welcome back/i })).toBeVisible({ timeout: 7000 });
 
     // Check zero horizontal overflow on Home
     const homeOverflow = await page.evaluate(
@@ -95,7 +100,13 @@ test.describe('Sovereignty Full-Stack E2E Verification', () => {
     await page.reload();
     await expect(page.getByText('Outline chapter one')).toBeVisible();
 
-    // 7. Archive: Timeline & Calendar views show real data
+    // 7. Archive & Atlas: Timeline, Calendar, and ECharts Constellation show real data
+    await page.goto('/atlas');
+    await expect(page.getByRole('heading', { name: /Knowledge Constellation/i })).toBeVisible();
+    await expect(page.getByRole('img', { name: /Interactive knowledge constellation graph/i })).toBeVisible();
+    await page.getByRole('button', { name: 'Index List' }).click();
+    await expect(page.getByText('Equinox Observation')).toBeVisible();
+
     await page.goto('/archive');
     await expect(page.getByText('Equinox Observation')).toBeVisible();
     await page.getByRole('button', { name: 'Calendar' }).click();

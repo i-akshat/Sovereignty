@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -11,7 +11,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { db, todayIsoDate } from '../db/database';
+import { useUniverse } from '../context/UniverseContext';
 import { Badge, Card, EmptyState } from '../components/ui/Primitives';
+
+const LazyArchiveCadenceChart = React.lazy(
+  () => import('../components/charts/ArchiveCadenceChart'),
+);
 
 const MONTH_NAMES = [
   'January',
@@ -30,6 +35,7 @@ const MONTH_NAMES = [
 
 export const ArchivePage: React.FC = () => {
   const navigate = useNavigate();
+  const { settings } = useUniverse();
   const entries = useLiveQuery(() => db.entries.toArray(), []) ?? [];
   const journals = useLiveQuery(() => db.journals.toArray(), []) ?? [];
 
@@ -198,6 +204,16 @@ export const ArchivePage: React.FC = () => {
       {/* VIEW: Timeline */}
       {viewMode === 'timeline' && (
         <div className="space-y-8">
+          {entries.length > 0 && (
+            <Card className="p-4 sm:p-5 folio-frame">
+              <div className="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                Archival Writing Cadence (Entries by Month)
+              </div>
+              <Suspense fallback={<div className="h-44" />}>
+                <LazyArchiveCadenceChart entries={entries} theme={settings.theme} />
+              </Suspense>
+            </Card>
+          )}
           {timelineGroups.length === 0 ? (
             <EmptyState
               icon={<Archive className="w-5 h-5" />}

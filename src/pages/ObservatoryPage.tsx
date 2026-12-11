@@ -5,10 +5,10 @@ import { ArrowUpRight, Compass, EyeOff } from 'lucide-react';
 import { db } from '../db/database';
 import { useUniverse } from '../context/UniverseContext';
 import { Badge, Button, Card } from '../components/ui/Primitives';
-import type { SpatialSelection } from '../components/spatial/ObservatoryScene';
+import type { SanctuarySelection } from '../components/spatial/SanctuaryCanvas';
 
-const LazyObservatoryScene = React.lazy(
-  () => import('../components/spatial/ObservatoryScene'),
+const LazySanctuaryCanvas = React.lazy(
+  () => import('../components/spatial/SanctuaryCanvas'),
 );
 
 function hasWebGL(): boolean {
@@ -33,7 +33,7 @@ export const ObservatoryPage: React.FC = () => {
   const projects =
     useLiveQuery(() => db.projects.filter((p) => p.status !== 'archived').toArray(), []) ?? [];
 
-  const [selected, setSelected] = useState<SpatialSelection | null>(null);
+  const [selected, setSelected] = useState<SanctuarySelection | null>(null);
   const webglAvailable = useMemo(() => hasWebGL(), []);
 
   const entryCounts = useMemo(() => {
@@ -53,11 +53,11 @@ export const ObservatoryPage: React.FC = () => {
           <div className="text-xs uppercase tracking-[0.16em] text-[var(--accent-strong)]">
             Spatial Observatory
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-medium mt-1">
+          <h1 className="font-display text-3xl sm:text-4xl font-medium mt-1">
             The Architectural Orrery
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Orbit your living journal volumes, library crystals, and studio projects. Click any object to inspect and enter it.
+            Orbit your floating codex, journal volumes, library crystals, and studio projects inside a GLSL-illuminated chamber.
           </p>
         </div>
 
@@ -82,7 +82,7 @@ export const ObservatoryPage: React.FC = () => {
 
       {show3D ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-8 h-[420px] sm:h-[520px] rounded-[var(--radius-lg)] border border-[var(--border-medium)] overflow-hidden relative bg-[var(--bg-void)]">
+          <div className="lg:col-span-8 h-[440px] sm:h-[560px] rounded-[var(--radius-lg)] border border-[var(--border-medium)] overflow-hidden relative bg-[var(--bg-void)]">
             <Suspense
               fallback={
                 <div className="w-full h-full flex flex-col items-center justify-center text-sm text-[var(--text-secondary)] gap-2">
@@ -91,13 +91,14 @@ export const ObservatoryPage: React.FC = () => {
                 </div>
               }
             >
-              <LazyObservatoryScene
+              <LazySanctuaryCanvas
                 journals={journals}
                 docs={docs}
                 projects={projects}
                 entryCounts={entryCounts}
                 reducedMotion={settings.reducedMotion}
                 theme={settings.theme}
+                interactiveOrbit={true}
                 onSelect={setSelected}
               />
             </Suspense>
@@ -108,7 +109,7 @@ export const ObservatoryPage: React.FC = () => {
           </div>
 
           <aside className="lg:col-span-4 space-y-4">
-            <Card className="p-5">
+            <Card className="p-5 folio-frame">
               {selected ? (
                 <div className="space-y-3">
                   <Badge tone="accent">{selected.subtitle}</Badge>
@@ -126,13 +127,13 @@ export const ObservatoryPage: React.FC = () => {
                   <Compass className="w-6 h-6 mx-auto text-[var(--accent)]" />
                   <h2 className="font-editorial text-xl font-medium">Spatial Inspector</h2>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    Select any orbiting journal volume or knowledge node in the 3D scene, or pick directly below.
+                    Select any orbiting journal volume or knowledge crystal in the 3D scene, or jump directly below.
                   </p>
                 </div>
               )}
             </Card>
 
-            <Card className="p-4 space-y-2">
+            <Card className="p-4 space-y-2 folio-frame">
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Quick World Jump
               </div>
@@ -157,7 +158,6 @@ export const ObservatoryPage: React.FC = () => {
           </aside>
         </div>
       ) : (
-        /* Graceful Non-3D / WebGL Unavailable Fallback */
         <div className="space-y-4">
           <div className="p-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-secondary)]">
             {!webglAvailable
@@ -166,11 +166,7 @@ export const ObservatoryPage: React.FC = () => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {journals.map((j) => (
-              <Card
-                key={j.id}
-                onClick={() => navigate(`/journal/${j.id}`)}
-                className="p-4"
-              >
+              <Card key={j.id} onClick={() => navigate(`/journal/${j.id}`)} className="p-4 folio-frame">
                 <Badge tone="accent">Journal Volume</Badge>
                 <div className="font-editorial text-xl font-medium mt-2">{j.name}</div>
                 <div className="text-xs text-[var(--text-muted)] mt-1">
@@ -179,21 +175,13 @@ export const ObservatoryPage: React.FC = () => {
               </Card>
             ))}
             {docs.slice(0, 6).map((d) => (
-              <Card
-                key={d.id}
-                onClick={() => navigate(`/library?doc=${d.id}`)}
-                className="p-4"
-              >
+              <Card key={d.id} onClick={() => navigate(`/library?doc=${d.id}`)} className="p-4 folio-frame">
                 <Badge>Library · {d.kind}</Badge>
                 <div className="font-editorial text-lg font-medium mt-2">{d.title}</div>
               </Card>
             ))}
             {projects.slice(0, 3).map((p) => (
-              <Card
-                key={p.id}
-                onClick={() => navigate(`/studio?project=${p.id}`)}
-                className="p-4"
-              >
+              <Card key={p.id} onClick={() => navigate(`/studio?project=${p.id}`)} className="p-4 folio-frame">
                 <Badge tone="success">Project · {p.status}</Badge>
                 <div className="font-editorial text-lg font-medium mt-2">{p.title}</div>
               </Card>

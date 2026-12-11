@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   BookOpen,
   CalendarClock,
-  ChevronLeft,
-  ChevronRight,
   Compass,
   Feather,
   Globe,
@@ -15,283 +16,298 @@ import {
   Plus,
   Search,
   Settings,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { useUniverse } from '../../context/UniverseContext';
 import { SearchModal } from './SearchModal';
 import { QuickCaptureModal } from './QuickCaptureModal';
+import { CinematicLoader } from './CinematicLoader';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface NavItem {
   to: string;
+  numeral?: string;
   label: string;
-  subtitle?: string;
   icon: React.ReactNode;
 }
 
-const PRIMARY_NAV: NavItem[] = [
-  { to: '/', label: 'Home', subtitle: 'Personal sanctuary', icon: <Home className="w-4 h-4" /> },
-  { to: '/journal', label: 'Journal', subtitle: 'Write & reflect', icon: <Feather className="w-4 h-4" /> },
-  { to: '/library', label: 'Library', subtitle: 'Notes & collections', icon: <BookOpen className="w-4 h-4" /> },
-  { to: '/atlas', label: 'Atlas', subtitle: 'Knowledge map', icon: <Network className="w-4 h-4" /> },
-  { to: '/archive', label: 'Archive', subtitle: 'Memory & time', icon: <CalendarClock className="w-4 h-4" /> },
-  { to: '/studio', label: 'Studio', subtitle: 'Projects & goals', icon: <Layers className="w-4 h-4" /> },
+const WORLDS_NAV: NavItem[] = [
+  { to: '/journal', numeral: 'I', label: 'Journal', icon: <Feather className="w-4 h-4" /> },
+  { to: '/library', numeral: 'II', label: 'Library', icon: <BookOpen className="w-4 h-4" /> },
+  { to: '/atlas', numeral: 'III', label: 'Atlas', icon: <Network className="w-4 h-4" /> },
+  { to: '/archive', numeral: 'IV', label: 'Archive', icon: <CalendarClock className="w-4 h-4" /> },
+  { to: '/studio', numeral: 'V', label: 'Studio', icon: <Layers className="w-4 h-4" /> },
 ];
 
 const SECONDARY_NAV: NavItem[] = [
-  {
-    to: '/observatory',
-    label: 'Observatory 3D',
-    subtitle: 'Spatial universe',
-    icon: <Compass className="w-4 h-4" />,
-  },
-  {
-    to: '/publish',
-    label: 'Privacy & Publish',
-    subtitle: 'Visibility & export',
-    icon: <Globe className="w-4 h-4" />,
-  },
-  {
-    to: '/settings',
-    label: 'Preferences',
-    subtitle: 'Theme, backup & data',
-    icon: <Settings className="w-4 h-4" />,
-  },
+  { to: '/observatory', label: 'Observatory', icon: <Compass className="w-4 h-4" /> },
+  { to: '/publish', label: 'Publish', icon: <Globe className="w-4 h-4" /> },
+  { to: '/settings', label: 'Preferences', icon: <Settings className="w-4 h-4" /> },
 ];
 
 export const AppShell: React.FC = () => {
   const {
     settings,
-    updateUserSettings,
+    ready,
     setQuickCaptureOpen,
     setSearchOpen,
+    introOpen,
+    introForceReplay,
+    replayIntro,
+    completeIntro,
     toasts,
     dismissToast,
   } = useUniverse();
+
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const location = useLocation();
 
-  const collapsed = settings.sidebarCollapsed;
+  // Lenis smooth scroll synced with GSAP ScrollTrigger (respects reducedMotion)
+  useEffect(() => {
+    if (settings.reducedMotion || typeof ResizeObserver === 'undefined') return;
+    const lenis = new Lenis({
+      duration: 1.05,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+
+    lenis.on('scroll', ScrollTrigger.update);
+    const tick = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, [settings.reducedMotion]);
+
+  // Scroll to top cleanly on route change
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg-void)] text-[var(--text-primary)] paper-grain">
-      {/* Desktop & Tablet Sidebar */}
-      <aside
-        aria-label="Primary universe navigation"
-        className={`hidden md:flex flex-col shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] sticky top-0 h-screen transition-[width] duration-200 z-20 ${
-          collapsed ? 'w-[74px]' : 'w-[252px]'
-        }`}
-      >
-        {/* Crest */}
-        <div className="flex items-center justify-between px-4 h-16 border-b border-[var(--border-subtle)]">
-          {!collapsed && (
-            <div className="min-w-0">
-              <div className="font-editorial text-lg font-medium tracking-wide text-[var(--text-primary)] truncate">
-                SOVEREIGNTY
-              </div>
-              <div className="text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)] truncate">
-                {settings.universeTitle}
-              </div>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => updateUserSettings({ sidebarCollapsed: !collapsed })}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="p-2 rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-interactive)] cursor-pointer mx-auto"
+    <div className="min-h-screen flex flex-col bg-[var(--bg-void)] text-[var(--text-primary)] paper-grain">
+      {introOpen && (
+        <CinematicLoader
+          ready={ready}
+          reducedMotion={settings.reducedMotion}
+          introSeen={settings.introSeen}
+          forceReplay={introForceReplay}
+          onComplete={completeIntro}
+        />
+      )}
+
+      {/* Desktop & Tablet Architectural Top Navigation */}
+      <header className="hidden md:flex sticky top-0 z-30 h-16 items-center justify-between gap-4 px-5 lg:px-8 bg-[var(--bg-glass)] backdrop-blur-md border-b border-[var(--border-subtle)]">
+        {/* Crest / Home */}
+        <div className="flex items-center gap-5 min-w-0">
+          <NavLink
+            to="/"
+            end
+            className="flex items-center gap-2.5 group shrink-0"
+            title="Home Sanctuary"
           >
-            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-          </button>
+            <span className="w-7 h-7 rounded-full border border-[var(--accent)]/50 bg-[var(--accent-soft)] flex items-center justify-center text-[var(--accent-strong)]">
+              <Compass className="w-3.5 h-3.5" />
+            </span>
+            <span className="font-display text-lg font-semibold uppercase tracking-[0.22em] text-[var(--text-primary)] group-hover:text-[var(--accent-strong)] transition-colors">
+              SOVEREIGNTY
+            </span>
+          </NavLink>
+
+          {/* Roman-numeral Five Worlds Navigation */}
+          <nav aria-label="Primary universe navigation" className="flex items-center gap-1">
+            {WORLDS_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  `px-2.5 lg:px-3 py-1.5 rounded-[var(--radius-sm)] text-xs tracking-wide transition-colors flex items-center gap-1.5 ${
+                    isActive
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)] font-medium border border-[var(--accent)]/30'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-interactive)] border border-transparent'
+                  }`
+                }
+              >
+                <span className="font-display text-[11px] opacity-65">{item.numeral}</span>
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
         </div>
 
-        {/* Search & Capture Triggers */}
-        <div className="p-3 space-y-2 border-b border-[var(--border-subtle)]">
+        {/* Right Utility & Observatory Controls */}
+        <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
+          <nav aria-label="Observatory and governance" className="hidden lg:flex items-center gap-1">
+            {SECONDARY_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                title={item.label}
+                className={({ isActive }) =>
+                  `px-2.5 py-1.5 rounded-[var(--radius-sm)] text-xs flex items-center gap-1.5 transition-colors ${
+                    isActive
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)] font-medium'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-interactive)]'
+                  }`
+                }
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Compact tablet icons for secondary routes */}
+          <div className="flex lg:hidden items-center gap-1">
+            {SECONDARY_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                aria-label={item.label}
+                title={item.label}
+                className={({ isActive }) =>
+                  `p-2 rounded-[var(--radius-sm)] transition-colors ${
+                    isActive
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`
+                }
+              >
+                {item.icon}
+              </NavLink>
+            ))}
+          </div>
+
           <button
             type="button"
-            onClick={() => setQuickCaptureOpen(true)}
-            aria-label="Quick capture"
-            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-contrast)] hover:bg-[var(--accent-strong)] text-xs font-semibold transition-colors cursor-pointer"
+            onClick={replayIntro}
+            aria-label="Replay opening sequence"
+            title="Replay opening sequence"
+            className="p-2 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--accent-strong)] hover:bg-[var(--bg-interactive)] cursor-pointer"
           >
-            <Plus className="w-4 h-4 shrink-0" />
-            {!collapsed && <span>Quick Capture</span>}
+            <Sparkles className="w-3.5 h-3.5" />
           </button>
+
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search universe"
-            className="w-full flex items-center justify-between gap-2 py-2 px-3 rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs cursor-pointer"
           >
-            <span className="flex items-center gap-2">
-              <Search className="w-3.5 h-3.5 shrink-0" />
-              {!collapsed && <span>Search...</span>}
-            </span>
-            {!collapsed && (
-              <kbd className="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-[var(--bg-interactive)] text-[var(--text-muted)]">
-                Ctrl K
-              </kbd>
-            )}
+            <Search className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Search</span>
+            <kbd className="hidden xl:inline text-[10px] font-mono-tech px-1 rounded bg-[var(--bg-interactive)] text-[var(--text-muted)]">
+              Ctrl K
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setQuickCaptureOpen(true)}
+            aria-label="Quick capture"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-contrast)] hover:bg-[var(--accent-strong)] text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Quick Capture</span>
           </button>
         </div>
+      </header>
 
-        {/* Worlds */}
-        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
-          <div>
-            {!collapsed && (
-              <div className="px-2.5 pb-1.5 text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
-                The Worlds
-              </div>
-            )}
-            <ul className="space-y-1">
-              {PRIMARY_NAV.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    end={item.to === '/'}
-                    title={item.label}
-                    className={({ isActive }) =>
-                      `flex items-center gap-3 px-3 py-2 rounded-[var(--radius-sm)] text-sm transition-colors ${
-                        isActive
-                          ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)] font-medium'
-                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-interactive)]'
-                      }`
-                    }
-                  >
-                    <span className="shrink-0">{item.icon}</span>
-                    {!collapsed && <span className="truncate">{item.label}</span>}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </div>
+      {/* Mobile Top Header */}
+      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-4 h-14 bg-[var(--bg-glass)] backdrop-blur-md border-b border-[var(--border-subtle)]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(true)}
+            aria-label="Open navigation menu"
+            className="p-2 -ml-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text-primary)] cursor-pointer"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <NavLink to="/" end className="font-display text-base font-semibold tracking-[0.18em] truncate">
+            SOVEREIGNTY
+          </NavLink>
+        </div>
 
-          <div>
-            {!collapsed && (
-              <div className="px-2.5 pb-1.5 text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
-                Observatory &amp; Craft
-              </div>
-            )}
-            <ul className="space-y-1">
-              {SECONDARY_NAV.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    title={item.label}
-                    className={({ isActive }) =>
-                      `flex items-center gap-3 px-3 py-2 rounded-[var(--radius-sm)] text-sm transition-colors ${
-                        isActive
-                          ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)] font-medium'
-                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-interactive)]'
-                      }`
-                    }
-                  >
-                    <span className="shrink-0">{item.icon}</span>
-                    {!collapsed && <span className="truncate">{item.label}</span>}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </nav>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Search universe"
+            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] cursor-pointer"
+          >
+            <Search className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setQuickCaptureOpen(true)}
+            aria-label="Quick capture"
+            className="px-3 min-h-[38px] flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Capture</span>
+          </button>
+        </div>
+      </header>
 
-        {/* Local-first status badge */}
-        {!collapsed && (
-          <div className="p-3 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[var(--status-success)]" />
-              <span>Local-First · On Device</span>
-            </div>
-          </div>
-        )}
-      </aside>
+      {/* Main Content */}
+      <main className="flex-1 min-w-0 pb-24 md:pb-10">
+        <Outlet key={location.pathname} />
+      </main>
 
-      {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Mobile Top Header */}
-        <header className="md:hidden sticky top-0 z-20 flex items-center justify-between gap-2 px-4 h-14 bg-[var(--bg-glass)] backdrop-blur-md border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-2.5 min-w-0">
+      {/* Mobile Bottom Thumb Navigation */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--bg-glass)] backdrop-blur-md border-t border-[var(--border-subtle)] px-1 pb-[env(safe-area-inset-bottom)]"
+      >
+        <ul className="grid grid-cols-5">
+          {[
+            { to: '/', label: 'Home', icon: <Home className="w-4 h-4" /> },
+            { to: '/journal', label: 'Journal', icon: <Feather className="w-4 h-4" /> },
+            { to: '/library', label: 'Library', icon: <BookOpen className="w-4 h-4" /> },
+            { to: '/studio', label: 'Studio', icon: <Layers className="w-4 h-4" /> },
+          ].map((item) => (
+            <li key={item.to}>
+              <NavLink
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  `flex flex-col items-center justify-center py-2 min-h-[54px] text-[11px] gap-1 ${
+                    isActive
+                      ? 'text-[var(--accent-strong)] font-medium'
+                      : 'text-[var(--text-secondary)]'
+                  }`
+                }
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </NavLink>
+            </li>
+          ))}
+          <li>
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              aria-label="Open navigation menu"
-              className="p-2 -ml-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text-primary)] cursor-pointer"
+              className="w-full flex flex-col items-center justify-center py-2 min-h-[54px] text-[11px] gap-1 text-[var(--text-secondary)] cursor-pointer"
             >
-              <Menu className="w-5 h-5" />
+              <Compass className="w-4 h-4" />
+              <span>Worlds</span>
             </button>
-            <span className="font-editorial text-lg font-medium tracking-wide truncate">
-              SOVEREIGNTY
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search universe"
-              className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] cursor-pointer"
-            >
-              <Search className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setQuickCaptureOpen(true)}
-              aria-label="Quick capture"
-              className="px-3 min-h-[38px] flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Capture</span>
-            </button>
-          </div>
-        </header>
-
-        {/* Page Outlet */}
-        <main className="flex-1 min-w-0 pb-24 md:pb-8">
-          <Outlet key={location.pathname} />
-        </main>
-
-        {/* Mobile Bottom Thumb Navigation */}
-        <nav
-          aria-label="Mobile quick navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-20 bg-[var(--bg-glass)] backdrop-blur-md border-t border-[var(--border-subtle)] px-1 pb-[env(safe-area-inset-bottom)]"
-        >
-          <ul className="grid grid-cols-5">
-            {[
-              { to: '/', label: 'Home', icon: <Home className="w-4 h-4" /> },
-              { to: '/journal', label: 'Journal', icon: <Feather className="w-4 h-4" /> },
-              { to: '/library', label: 'Library', icon: <BookOpen className="w-4 h-4" /> },
-              { to: '/studio', label: 'Studio', icon: <Layers className="w-4 h-4" /> },
-            ].map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.to === '/'}
-                  className={({ isActive }) =>
-                    `flex flex-col items-center justify-center py-2 min-h-[54px] text-[11px] gap-1 ${
-                      isActive ? 'text-[var(--accent-strong)] font-medium' : 'text-[var(--text-secondary)]'
-                    }`
-                  }
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </NavLink>
-              </li>
-            ))}
-            <li>
-              <button
-                type="button"
-                onClick={() => setMobileDrawerOpen(true)}
-                className="w-full flex flex-col items-center justify-center py-2 min-h-[54px] text-[11px] gap-1 text-[var(--text-secondary)] cursor-pointer"
-              >
-                <Compass className="w-4 h-4" />
-                <span>Worlds</span>
-              </button>
-            </li>
-          </ul>
-        </nav>
-      </div>
+          </li>
+        </ul>
+      </nav>
 
       {/* Mobile Slide-Over Navigation Drawer */}
       {mobileDrawerOpen && (
         <div
-          className="md:hidden fixed inset-0 z-50 bg-black/60 flex"
+          className="md:hidden fixed inset-0 z-50 bg-black/65 flex"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMobileDrawerOpen(false);
           }}
@@ -299,7 +315,9 @@ export const AppShell: React.FC = () => {
           <div className="w-72 max-w-[85vw] bg-[var(--bg-surface)] h-full border-r border-[var(--border-medium)] flex flex-col p-4 overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
               <div>
-                <div className="font-editorial text-xl font-medium">SOVEREIGNTY</div>
+                <div className="font-display text-lg font-semibold tracking-[0.18em]">
+                  SOVEREIGNTY
+                </div>
                 <div className="text-[11px] text-[var(--text-muted)]">{settings.universeTitle}</div>
               </div>
               <button
@@ -318,11 +336,27 @@ export const AppShell: React.FC = () => {
                   The Five Worlds
                 </div>
                 <ul className="space-y-1">
-                  {PRIMARY_NAV.map((item) => (
+                  <li>
+                    <NavLink
+                      to="/"
+                      end
+                      onClick={() => setMobileDrawerOpen(false)}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 px-3 py-3 rounded-[var(--radius-sm)] text-sm ${
+                          isActive
+                            ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)] font-medium'
+                            : 'text-[var(--text-secondary)]'
+                        }`
+                      }
+                    >
+                      <Home className="w-4 h-4" />
+                      <span>Sanctuary Home</span>
+                    </NavLink>
+                  </li>
+                  {WORLDS_NAV.map((item) => (
                     <li key={item.to}>
                       <NavLink
                         to={item.to}
-                        end={item.to === '/'}
                         onClick={() => setMobileDrawerOpen(false)}
                         className={({ isActive }) =>
                           `flex items-center gap-3 px-3 py-3 rounded-[var(--radius-sm)] text-sm ${
@@ -333,7 +367,9 @@ export const AppShell: React.FC = () => {
                         }
                       >
                         {item.icon}
-                        <span>{item.label}</span>
+                        <span>
+                          {item.numeral} · {item.label}
+                        </span>
                       </NavLink>
                     </li>
                   ))}

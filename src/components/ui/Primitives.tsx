@@ -279,28 +279,32 @@ export const JournalCover: React.FC<{
   const palette = COVER_STYLES[coverStyle] ?? COVER_STYLES['obsidian-linen'];
   return (
     <div
-      className={`relative rounded-[var(--radius-md)] overflow-hidden border border-white/10 shadow-[var(--shadow-card)] flex flex-col justify-between ${
-        compact ? 'p-3.5 min-h-[108px]' : 'p-5 min-h-[156px]'
+      className={`relative rounded-[var(--radius-md)] overflow-hidden border border-white/12 shadow-[var(--shadow-card)] flex flex-col justify-between ${
+        compact ? 'p-4 min-h-[114px]' : 'p-6 min-h-[172px]'
       }`}
       style={{ background: palette.bg, color: palette.text }}
     >
-      {/* Book spine rule */}
+      {/* Book spine binding & gold foil groove */}
       <div
-        className="absolute left-0 top-0 bottom-0 w-2"
+        className="absolute left-0 top-0 bottom-0 w-2.5"
         style={{ backgroundColor: accentColor || palette.spine }}
       />
-      <div className="pl-2 flex items-center justify-between">
-        <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/10">
+      <div className="absolute left-3.5 top-0 bottom-0 w-px bg-white/15" />
+      {/* Inset embossed border */}
+      <div className="absolute inset-2.5 left-5 rounded-[6px] border border-white/10 pointer-events-none" />
+
+      <div className="pl-4 flex items-center justify-between relative z-10">
+        <span className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-white/15 bg-white/8">
           {renderJournalIcon(icon, 'w-4 h-4')}
         </span>
         {typeof entryCount === 'number' && (
-          <span className="text-[11px] uppercase tracking-wider opacity-75">
+          <span className="text-[10px] font-mono-tech uppercase tracking-[0.16em] opacity-75">
             {entryCount} {entryCount === 1 ? 'entry' : 'entries'}
           </span>
         )}
       </div>
-      <div className="pl-2 mt-4">
-        <div className={`font-editorial font-medium leading-tight ${compact ? 'text-base' : 'text-xl'}`}>
+      <div className="pl-4 mt-4 relative z-10">
+        <div className={`font-display font-medium leading-tight tracking-wide ${compact ? 'text-lg' : 'text-2xl'}`}>
           {name}
         </div>
       </div>

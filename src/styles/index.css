@@ -31,8 +31,38 @@
   font-family: var(--font-serif);
 }
 
+.font-display {
+  font-family: 'Cormorant Garamond Variable', 'Newsreader Variable', Georgia, serif;
+}
+
 .font-mono-tech {
   font-family: var(--font-mono);
+}
+
+/* Architectural hairline framing & gold folio accents */
+.folio-frame {
+  position: relative;
+  border: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.018) 0%, rgba(255, 255, 255, 0) 100%),
+    var(--bg-elevated);
+}
+
+[data-theme='light'] .folio-frame {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 100%),
+    var(--bg-elevated);
+}
+
+.editorial-rule {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--border-strong) 20%,
+    var(--accent) 50%,
+    var(--border-strong) 80%,
+    transparent 100%
+  );
+  opacity: 0.45;
 }
 
 /* Subtle organic archival paper grain (inline SVG, zero network requests) */
