@@ -6,6 +6,14 @@ import {
   type LibraryDoc,
   type VisibilityLevel,
 } from '../types/sovereignty';
+import {
+  bytesToBase64,
+  createSalt,
+  decryptBackupText,
+  deriveVaultKey,
+  encryptBackupText,
+  VAULT_ITERATIONS,
+} from '../security/vaultCrypto';
 
 export async function exportUniverseBundle(): Promise<ExportBundle> {
   const [journals, entries, collections, docs, projects, tasks, goals, links, settings] =
@@ -33,7 +41,7 @@ export async function exportUniverseBundle(): Promise<ExportBundle> {
     tasks,
     goals,
     links,
-    settings,
+    settings: { ...settings, vault: null },
   };
 
   return ExportBundleSchema.parse(bundle);
@@ -58,6 +66,7 @@ export async function importUniverseBundle(
   }
 
   const data = result.data;
+  const currentSettings = await getOrCreateSettings();
 
   await db.transaction(
     'rw',
@@ -95,7 +104,7 @@ export async function importUniverseBundle(
       if (data.goals.length) await db.goals.bulkPut(data.goals);
       if (data.links.length) await db.links.bulkPut(data.links);
       if (data.settings && mode === 'replace') {
-        await db.settings.put(data.settings);
+        await db.settings.put({ ...data.settings, vault: currentSettings.vault });
       }
     },
   );
@@ -111,6 +120,63 @@ export async function importUniverseBundle(
       goals: data.goals.length,
     },
   };
+}
+
+export interface EncryptedBackupFile {
+  format: 'sovereignty-encrypted-backup';
+  schemaVersion: 1;
+  application: 'Sovereignty';
+  kdf: 'PBKDF2-SHA-256';
+  iterations: number;
+  salt: string;
+  iv: string;
+  ciphertext: string;
+}
+
+export async function createEncryptedBackupFile(bundle: ExportBundle, passphrase: string): Promise<EncryptedBackupFile> {
+  if (passphrase.length < 12) throw new Error('The backup passphrase needs at least 12 characters.');
+  const salt = createSalt();
+  const key = await deriveVaultKey(passphrase, salt, VAULT_ITERATIONS);
+  const envelope = await encryptBackupText(JSON.stringify(bundle), key);
+  return {
+    format: 'sovereignty-encrypted-backup',
+    schemaVersion: 1,
+    application: 'Sovereignty',
+    kdf: 'PBKDF2-SHA-256',
+    iterations: VAULT_ITERATIONS,
+    salt: bytesToBase64(salt),
+    iv: envelope.iv,
+    ciphertext: envelope.ciphertext,
+  };
+}
+
+export async function restoreEncryptedBackupFile(
+  rawJson: string,
+  passphrase: string,
+  mode: 'merge' | 'replace' = 'merge',
+): Promise<{ counts: Record<string, number> }> {
+  let encrypted: unknown;
+  try { encrypted = JSON.parse(rawJson); } catch { throw new Error('Selected file is not valid JSON.'); }
+  if (!encrypted || typeof encrypted !== 'object') throw new Error('This is not a Sovereignty encrypted backup.');
+  const backup = encrypted as Partial<EncryptedBackupFile>;
+  if (backup.format !== 'sovereignty-encrypted-backup' || backup.application !== 'Sovereignty' || backup.kdf !== 'PBKDF2-SHA-256' || !backup.salt || !backup.iv || !backup.ciphertext || !backup.iterations) {
+    throw new Error('This is not a supported encrypted Sovereignty backup.');
+  }
+  const key = await deriveVaultKey(passphrase, base64ToBytes(backup.salt), backup.iterations);
+  let plaintext: string;
+  try {
+    plaintext = await decryptBackupText({ version: 1, iv: backup.iv, ciphertext: backup.ciphertext }, key);
+  } catch {
+    throw new Error('That backup passphrase did not open this file.');
+  }
+  return importUniverseBundle(plaintext, mode);
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+  return bytes;
 }
 
 export interface PublishableItem {
@@ -140,6 +206,7 @@ export function filterPublishableItems(
 
   for (const entry of entries) {
     if (
+      !entry.vaulted &&
       entry.visibility === allowedVisibility &&
       selectedIds.has(entry.id) &&
       !entry.archived
@@ -267,5 +334,5 @@ export function triggerFileDownload(filename: string, content: string, mimeType:
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }

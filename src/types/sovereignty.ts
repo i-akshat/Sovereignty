@@ -54,6 +54,8 @@ export const JournalEntrySchema = z.object({
   excerpt: z.string(),
   entryDate: z.string(), // YYYY-MM-DD
   category: z.string().default('Reflection'),
+  mood: z.enum(['calm', 'bright', 'grateful', 'tender', 'anxious', 'heavy', 'hopeful', 'mixed']).nullable().default(null),
+  vaulted: z.boolean().default(false),
   tags: z.array(z.string()).default([]),
   templateId: z.string().optional(),
   pinned: z.boolean().default(false),
@@ -211,8 +213,22 @@ export const UserSettingsSchema = z.object({
   introSeen: z.boolean().default(false),
   lastBackupAt: z.string().nullable().default(null),
   recentSearches: z.array(z.string()).default([]),
+  vault: z.object({
+    version: z.literal(1),
+    salt: z.string(),
+    iterations: z.number().int().min(100_000),
+    verifierIv: z.string(),
+    verifier: z.string(),
+  }).nullable().default(null),
 });
 export type UserSettings = z.infer<typeof UserSettingsSchema>;
+
+export const VaultEnvelopeSchema = z.object({
+  version: z.literal(1),
+  iv: z.string(),
+  ciphertext: z.string(),
+});
+export type VaultEnvelope = z.infer<typeof VaultEnvelopeSchema>;
 
 export const LinkEdgeSchema = z.object({
   id: z.string(),
@@ -238,7 +254,7 @@ export type PublicationRecord = z.infer<typeof PublicationRecordSchema>;
 
 export const ExportBundleSchema = z.object({
   // Version 1 bundles remain importable; defaults migrate their settings in memory.
-  schemaVersion: z.number().int().min(1).max(2),
+  schemaVersion: z.number().int().min(1).max(5),
   exportedAt: z.string(),
   application: z.literal('Sovereignty'),
   journals: z.array(JournalSchema),

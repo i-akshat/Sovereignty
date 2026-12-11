@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { createVaultEncryptionMiddleware, decryptLocalText, encryptLocalText, getActiveVaultKey } from '../security/vaultCrypto';
 import {
   CollectionSchema,
   GoalSchema,
@@ -22,7 +23,21 @@ import {
   type UserSettings,
 } from '../types/sovereignty';
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 5;
+
+export interface VaultStageRecord {
+  key: string;
+  tableName: string;
+  record: Record<string, unknown>;
+}
+
+export interface StoredRecoveryDraft {
+  id: string;
+  kind: 'entry' | 'doc';
+  itemId: string;
+  savedAt: string;
+  envelope: import('../types/sovereignty').VaultEnvelope;
+}
 
 export class SovereigntyDB extends Dexie {
   journals!: Table<Journal, string>;
@@ -35,9 +50,12 @@ export class SovereigntyDB extends Dexie {
   links!: Table<LinkEdge, string>;
   publications!: Table<PublicationRecord, string>;
   settings!: Table<UserSettings, string>;
+  vaultStage!: Table<VaultStageRecord, string>;
+  recoveryDrafts!: Table<StoredRecoveryDraft, string>;
 
   constructor(name = 'sovereignty_universe_v1') {
     super(name);
+    this.use(createVaultEncryptionMiddleware());
     this.version(1).stores({
       journals: 'id, name, pinned, favorite, archived, updatedAt',
       entries:
@@ -73,6 +91,43 @@ export class SovereigntyDB extends Dexie {
           : 'auto';
         await tx.table('settings').put({ ...existing, qualityTier });
       });
+    this.version(3)
+      .stores({
+        journals: 'id, name, pinned, favorite, archived, updatedAt',
+        entries:
+          'id, journalId, entryDate, category, pinned, favorite, archived, milestone, visibility, updatedAt, *tags, *linkedIds',
+        collections: 'id, name, parentId, updatedAt',
+        docs: 'id, collectionId, parentDocId, kind, pinned, favorite, archived, visibility, updatedAt, *tags, *linkedIds',
+        projects: 'id, status, priority, deadline, updatedAt, *tags, *linkedIds',
+        tasks: 'id, projectId, status, priority, dueDate, isMilestone, updatedAt',
+        goals: 'id, horizon, completed, updatedAt',
+        links: 'id, sourceId, targetId, sourceType, targetType',
+        publications: 'id, visibilityMode, slug, exportedAt',
+        settings: 'id',
+        vaultStage: 'key, tableName',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('vaultStage').clear();
+      });
+    this.version(4)
+      .stores({
+        journals: 'id, name, pinned, favorite, archived, updatedAt',
+        entries:
+          'id, journalId, entryDate, category, pinned, favorite, archived, milestone, visibility, updatedAt, *tags, *linkedIds',
+        collections: 'id, name, parentId, updatedAt',
+        docs: 'id, collectionId, parentDocId, kind, pinned, favorite, archived, visibility, updatedAt, *tags, *linkedIds',
+        projects: 'id, status, priority, deadline, updatedAt, *tags, *linkedIds',
+        tasks: 'id, projectId, status, priority, dueDate, isMilestone, updatedAt',
+        goals: 'id, horizon, completed, updatedAt',
+        links: 'id, sourceId, targetId, sourceType, targetType',
+        publications: 'id, visibilityMode, slug, exportedAt',
+        settings: 'id',
+        vaultStage: 'key, tableName',
+        recoveryDrafts: 'id, kind, itemId, savedAt',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('recoveryDrafts').clear();
+      });
   }
 }
 
@@ -97,6 +152,17 @@ export async function updateSettings(patch: Partial<UserSettings>): Promise<User
   const merged = UserSettingsSchema.parse({ ...current, ...patch, id: 'user-settings' });
   await db.settings.put(merged);
   return merged;
+}
+
+/** Read/merge/put keeps encrypted records compatible with async Web Crypto transforms. */
+export async function patchRecord<T extends { id: string }>(
+  table: Table<T, string>,
+  id: string,
+  patch: Partial<T>,
+): Promise<void> {
+  const current = await table.get(id);
+  if (!current) return;
+  await table.put({ ...current, ...patch });
 }
 
 export function stripHtml(html: string): string {
@@ -191,24 +257,59 @@ export interface RecoveryDraft {
   savedAt: string;
 }
 
-export function saveRecoveryDraft(draft: RecoveryDraft): void {
+export async function saveRecoveryDraft(draft: RecoveryDraft): Promise<void> {
   try {
-    localStorage.setItem(`${DRAFT_PREFIX}${draft.kind}:${draft.itemId}`, JSON.stringify(draft));
+    const key = getActiveVaultKey();
+    if (!key) return;
+    const encrypted = await encryptLocalText(JSON.stringify(draft), key);
+    localStorage.setItem(`${DRAFT_PREFIX}${draft.kind}:${draft.itemId}`, JSON.stringify(encrypted));
   } catch {
     // Ignore quota errors on draft cache
   }
 }
 
-export function loadRecoveryDraft(kind: 'entry' | 'doc', itemId: string): RecoveryDraft | null {
+export async function loadRecoveryDraft(kind: 'entry' | 'doc', itemId: string): Promise<RecoveryDraft | null> {
   try {
     const raw = localStorage.getItem(`${DRAFT_PREFIX}${kind}:${itemId}`);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as RecoveryDraft;
+    const key = getActiveVaultKey();
+    if (!key) return null;
+    const stored = JSON.parse(raw) as RecoveryDraft | import('../types/sovereignty').VaultEnvelope;
+    let parsed: RecoveryDraft;
+    if ('ciphertext' in stored && 'iv' in stored) {
+      parsed = JSON.parse(await decryptLocalText(stored, key)) as RecoveryDraft;
+    } else {
+      parsed = stored as RecoveryDraft;
+      const encrypted = await encryptLocalText(JSON.stringify(parsed), key);
+      localStorage.setItem(`${DRAFT_PREFIX}${kind}:${itemId}`, JSON.stringify(encrypted));
+    }
     if (parsed && parsed.itemId === itemId) return parsed;
   } catch {
     return null;
   }
   return null;
+}
+
+export async function encryptLegacyRecoveryDrafts(key: CryptoKey): Promise<void> {
+  try {
+    const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter(
+      (item): item is string => Boolean(item?.startsWith(DRAFT_PREFIX)),
+    );
+    for (const storageKey of keys) {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        if ('ciphertext' in parsed && 'iv' in parsed) continue;
+        const encrypted = await encryptLocalText(raw, key);
+        localStorage.setItem(storageKey, JSON.stringify(encrypted));
+      } catch {
+        // Preserve an unreadable draft for manual recovery instead of deleting it.
+      }
+    }
+  } catch {
+    // Private browsing can disable localStorage; drafts then remain unavailable.
+  }
 }
 
 export function clearRecoveryDraft(kind: 'entry' | 'doc', itemId: string): void {
@@ -246,6 +347,8 @@ export async function createValidatedEntry(
     ...metrics,
     entryDate: input.entryDate ?? todayIsoDate(),
     category: input.category ?? 'Reflection',
+    mood: input.mood ?? null,
+    vaulted: input.vaulted ?? false,
     tags: input.tags ?? [],
     templateId: input.templateId,
     pinned: input.pinned ?? false,
@@ -415,7 +518,9 @@ export async function addKnowledgeLink(
     const table = type === 'entry' ? db.entries : type === 'doc' ? db.docs : db.projects;
     const item = await table.get(id);
     if (item && !item.linkedIds.includes(addId)) {
-      await table.update(id, { linkedIds: [...item.linkedIds, addId] });
+      await patchRecord(table as unknown as Table<{ id: string; linkedIds: string[] }, string>, id, {
+        linkedIds: [...item.linkedIds, addId],
+      });
     }
   };
   await syncArray(sourceId, sourceType, targetId);
@@ -433,7 +538,7 @@ export async function removeKnowledgeLink(edgeId: string): Promise<void> {
     const table = type === 'entry' ? db.entries : type === 'doc' ? db.docs : db.projects;
     const item = await table.get(id);
     if (item) {
-      await table.update(id, {
+      await patchRecord(table as unknown as Table<{ id: string; linkedIds: string[] }, string>, id, {
         linkedIds: item.linkedIds.filter((x) => x !== removeId),
       });
     }

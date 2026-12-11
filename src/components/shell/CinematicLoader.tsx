@@ -4,6 +4,9 @@ import { Feather } from 'lucide-react';
 
 interface CinematicLoaderProps {
   ready: boolean;
+  fontsReady: boolean;
+  rendererReady: boolean;
+  requiresRenderer: boolean;
   reducedMotion: boolean;
   introSeen: boolean;
   forceReplay?: boolean;
@@ -11,14 +14,17 @@ interface CinematicLoaderProps {
 }
 
 const PHASES = [
-  'Opening your journal...',
-  'Checking your pages...',
-  'Getting everything ready...',
+  'Opening your journal…',
+  'Setting the type…',
+  'Preparing the room…',
   'Your journal is ready',
 ];
 
 export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
   ready,
+  fontsReady,
+  rendererReady,
+  requiresRenderer,
   reducedMotion,
   introSeen,
   forceReplay = false,
@@ -33,8 +39,10 @@ export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
   const [progress, setProgress] = useState(0);
   const [phaseIdx, setPhaseIdx] = useState(0);
   const finishedRef = useRef(false);
+  const progressRef = useRef({ value: 0 });
+  const dismissRef = useRef<() => void>(() => {});
 
-  const dismiss = () => {
+  const dismiss = React.useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
     const el = containerRef.current;
@@ -49,7 +57,11 @@ export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
       ease: 'power3.inOut',
       onComplete,
     });
-  };
+  }, [onComplete, reducedMotion]);
+  dismissRef.current = dismiss;
+
+  const targetProgress = (ready ? 35 : 0) + (fontsReady ? 25 : 0) + (!requiresRenderer || rendererReady ? 40 : 0);
+  const targetPhase = !ready ? 0 : !fontsReady ? 1 : requiresRenderer && !rendererReady ? 2 : 3;
 
   useEffect(() => {
     // Skip repeat visits unless the person explicitly replays the opening.
@@ -58,30 +70,7 @@ export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
       return;
     }
 
-    const duration = 1.2;
-
     const ctx = gsap.context(() => {
-      const counter = { val: 0 };
-
-      gsap.to(counter, {
-        val: 100,
-        duration,
-        ease: 'power2.inOut',
-        onUpdate: () => {
-          const v = Math.round(counter.val);
-          setProgress(v);
-          if (v < 30) setPhaseIdx(0);
-          else if (v < 65) setPhaseIdx(1);
-          else if (v < 95) setPhaseIdx(2);
-          else setPhaseIdx(3);
-        },
-        onComplete: () => {
-          if (ready) {
-            window.setTimeout(dismiss, 280);
-          }
-        },
-      });
-
       if (sealRef.current) {
         gsap.fromTo(
           sealRef.current,
@@ -123,13 +112,28 @@ export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
     return () => ctx.revert();
   }, [reducedMotion, introSeen, forceReplay]);
 
-  // If hydration finished after the timer, dismiss smoothly
   useEffect(() => {
-    if (ready && progress >= 100 && !finishedRef.current) {
-      const id = window.setTimeout(dismiss, 180);
-      return () => window.clearTimeout(id);
-    }
-  }, [ready, progress]);
+    if (reducedMotion || (introSeen && !forceReplay)) return;
+    setPhaseIdx(targetPhase);
+    const tween = gsap.to(progressRef.current, {
+      value: targetProgress,
+      duration: targetProgress > progressRef.current.value ? 0.55 : 0.25,
+      ease: 'power2.inOut',
+      onUpdate: () => setProgress(Math.round(progressRef.current.value)),
+      onComplete: () => {
+        if (targetProgress === 100) window.setTimeout(() => dismissRef.current(), 280);
+      },
+    });
+    const hardCap = window.setTimeout(() => {
+      setProgress(100);
+      setPhaseIdx(3);
+      dismissRef.current();
+    }, 12_000);
+    return () => {
+      tween.kill();
+      window.clearTimeout(hardCap);
+    };
+  }, [targetProgress, targetPhase, reducedMotion, introSeen, forceReplay]);
 
   if (reducedMotion) return null;
 

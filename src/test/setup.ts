@@ -1,5 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
+import { webcrypto } from 'node:crypto';
+
+if (typeof globalThis.crypto === 'undefined' || !globalThis.crypto.subtle) {
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: webcrypto });
+}
 
 // Lenis and ScrollTrigger call this during route changes; jsdom does not implement it.
 if (typeof window !== 'undefined') {
