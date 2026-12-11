@@ -10,6 +10,7 @@ import {
   Edit3,
   FolderInput,
   Heart,
+  LockKeyhole,
   MoreVertical,
   Pin,
   Plus,
@@ -26,6 +27,7 @@ import {
   createValidatedJournal,
   db,
   loadRecoveryDraft,
+  patchRecord,
   saveRecoveryDraft,
   todayIsoDate,
   type RecoveryDraft,
@@ -52,6 +54,12 @@ import {
 import { RichEditor } from '../components/editor/RichEditor';
 import { ConnectedKnowledgePanel } from '../components/knowledge/LinkManagerModal';
 import { formatBytes } from '../utils/attachments';
+import { useSceneStore } from '../store/sceneStore';
+
+const MOOD_OPTIONS = [
+  ['calm', 'Calm'], ['bright', 'Bright'], ['grateful', 'Grateful'], ['tender', 'Tender'],
+  ['anxious', 'Anxious'], ['heavy', 'Heavy'], ['hopeful', 'Hopeful'], ['mixed', 'Mixed'],
+] as const;
 
 const COVER_OPTIONS: Array<{ id: JournalCoverStyle; label: string; color: string }> = [
   { id: 'obsidian-linen', label: 'Forest Linen', color: '#BD8B6E' },
@@ -78,9 +86,10 @@ export const JournalPage: React.FC = () => {
 
   // Selected entry ID from URL query ?entry=...
   const selectedEntryId = searchParams.get('entry');
+  const vaultMode = searchParams.get('vault') === '1';
   const activeEntry = useMemo(
-    () => allEntries.find((e) => e.id === selectedEntryId) ?? null,
-    [allEntries, selectedEntryId],
+    () => allEntries.find((e) => e.id === selectedEntryId && (!e.vaulted || vaultMode)) ?? null,
+    [allEntries, selectedEntryId, vaultMode],
   );
 
   // Modals & local state
@@ -107,6 +116,7 @@ export const JournalPage: React.FC = () => {
   const [draftHtml, setDraftHtml] = useState('<p></p>');
   const [draftDate, setDraftDate] = useState(todayIsoDate());
   const [draftCategory, setDraftCategory] = useState('Reflection');
+  const [draftMood, setDraftMood] = useState<JournalEntry['mood']>(null);
   const [draftTags, setDraftTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('saved');
@@ -114,6 +124,9 @@ export const JournalPage: React.FC = () => {
   const [recoveryCandidate, setRecoveryCandidate] = useState<RecoveryDraft | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
+  const typingTimerRef = useRef<number | null>(null);
+  const setSceneTyping = useSceneStore((state) => state.setTyping);
+  const setSceneMood = useSceneStore((state) => state.setMood);
 
   // Handle ?template= shortcut from Home
   const requestedTemplate = searchParams.get('template');
@@ -146,20 +159,22 @@ export const JournalPage: React.FC = () => {
     setDraftHtml(activeEntry.contentHtml);
     setDraftDate(activeEntry.entryDate);
     setDraftCategory(activeEntry.category);
+    setDraftMood(activeEntry.mood ?? null);
+    setSceneMood(activeEntry.mood === 'anxious' || activeEntry.mood === 'heavy' ? 'night' : activeEntry.mood === 'bright' || activeEntry.mood === 'grateful' || activeEntry.mood === 'hopeful' ? 'clear' : activeEntry.mood === 'tender' ? 'warm' : 'still');
     setDraftTags(activeEntry.tags);
     setSaveStatus('saved');
 
-    const localDraft = loadRecoveryDraft('entry', activeEntry.id);
-    if (
-      localDraft &&
-      localDraft.savedAt > activeEntry.updatedAt &&
-      (localDraft.contentHtml !== activeEntry.contentHtml ||
-        localDraft.title !== activeEntry.title)
-    ) {
-      setRecoveryCandidate(localDraft);
-    } else {
-      setRecoveryCandidate(null);
-    }
+    let active = true;
+    void loadRecoveryDraft('entry', activeEntry.id).then((localDraft) => {
+      if (!active) return;
+      if (
+        localDraft &&
+        localDraft.savedAt > activeEntry.updatedAt &&
+        (localDraft.contentHtml !== activeEntry.contentHtml || localDraft.title !== activeEntry.title)
+      ) setRecoveryCandidate(localDraft);
+      else setRecoveryCandidate(null);
+    });
+    return () => { active = false; };
   }, [activeEntry?.id]);
 
   // Auto-select first entry on desktop when opening a journal without ?entry=
@@ -167,7 +182,7 @@ export const JournalPage: React.FC = () => {
     if (!activeJournal) return [];
     const q = entrySearch.trim().toLowerCase();
     return allEntries
-      .filter((e) => e.journalId === activeJournal.id)
+      .filter((e) => e.journalId === activeJournal.id && (vaultMode ? e.vaulted : !e.vaulted))
       .filter((e) => {
         if (entryFilter === 'archived') return e.archived;
         if (entryFilter === 'favorites') return !e.archived && e.favorite;
@@ -186,7 +201,7 @@ export const JournalPage: React.FC = () => {
         if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
         return b.entryDate.localeCompare(a.entryDate) || b.updatedAt.localeCompare(a.updatedAt);
       });
-  }, [activeJournal, allEntries, entrySearch, entryFilter]);
+  }, [activeJournal, allEntries, entrySearch, entryFilter, vaultMode]);
 
   const persistEntryChanges = async (
     entryId: string,
@@ -195,6 +210,7 @@ export const JournalPage: React.FC = () => {
       contentHtml: string;
       entryDate: string;
       category: string;
+      mood: JournalEntry['mood'];
       tags: string[];
     }>,
   ) => {
@@ -203,9 +219,10 @@ export const JournalPage: React.FC = () => {
     const nextHtml = patch.contentHtml ?? draftHtml;
     const nextDate = patch.entryDate ?? draftDate;
     const nextCategory = patch.category ?? draftCategory;
+    const nextMood = Object.prototype.hasOwnProperty.call(patch, 'mood') ? (patch.mood ?? null) : draftMood;
     const nextTags = patch.tags ?? draftTags;
 
-    saveRecoveryDraft({
+    await saveRecoveryDraft({
       itemId: entryId,
       kind: 'entry',
       title: nextTitle,
@@ -217,12 +234,13 @@ export const JournalPage: React.FC = () => {
     saveTimerRef.current = window.setTimeout(async () => {
       try {
         const metrics = computeTextMetrics(nextHtml);
-        await db.entries.update(entryId, {
+        await patchRecord(db.entries, entryId, {
           title: nextTitle,
           contentHtml: nextHtml,
           ...metrics,
           entryDate: nextDate,
           category: nextCategory,
+          mood: nextMood,
           tags: nextTags,
           updatedAt: new Date().toISOString(),
         });
@@ -259,7 +277,7 @@ export const JournalPage: React.FC = () => {
     e.preventDefault();
     if (!jName.trim()) return;
     if (editingJournal) {
-      await db.journals.update(editingJournal.id, {
+      await patchRecord(db.journals, editingJournal.id, {
         name: jName.trim(),
         description: jDesc.trim(),
         coverStyle: jCover,
@@ -357,7 +375,7 @@ export const JournalPage: React.FC = () => {
   const handleAttachFile = async (att: Attachment) => {
     if (!activeEntry) return;
     const next = [...activeEntry.attachments, att];
-    await db.entries.update(activeEntry.id, {
+    await patchRecord(db.entries, activeEntry.id, {
       attachments: next,
       updatedAt: new Date().toISOString(),
     });
@@ -800,7 +818,7 @@ export const JournalPage: React.FC = () => {
                     value={activeEntry.visibility}
                     onChange={async (e) => {
                       const vis = e.target.value as VisibilityLevel;
-                      await db.entries.update(activeEntry.id, {
+                      await patchRecord(db.entries, activeEntry.id, {
                         visibility: vis,
                         updatedAt: new Date().toISOString(),
                       });
@@ -821,7 +839,7 @@ export const JournalPage: React.FC = () => {
                     type="button"
                     aria-label={activeEntry.pinned ? 'Unpin entry' : 'Pin entry'}
                     onClick={() =>
-                      db.entries.update(activeEntry.id, { pinned: !activeEntry.pinned })
+                      patchRecord(db.entries, activeEntry.id, { pinned: !activeEntry.pinned })
                     }
                     className={`p-2 rounded-[var(--radius-xs)] cursor-pointer ${
                       activeEntry.pinned
@@ -835,7 +853,7 @@ export const JournalPage: React.FC = () => {
                     type="button"
                     aria-label={activeEntry.favorite ? 'Remove favorite' : 'Favorite entry'}
                     onClick={() =>
-                      db.entries.update(activeEntry.id, { favorite: !activeEntry.favorite })
+                      patchRecord(db.entries, activeEntry.id, { favorite: !activeEntry.favorite })
                     }
                     className={`p-2 rounded-[var(--radius-xs)] cursor-pointer ${
                       activeEntry.favorite
@@ -859,7 +877,7 @@ export const JournalPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => {
-                          db.entries.update(activeEntry.id, { milestone: !activeEntry.milestone });
+                          patchRecord(db.entries, activeEntry.id, { milestone: !activeEntry.milestone });
                           setActionsMenuOpen(false);
                         }}
                         className="w-full px-3.5 py-2 text-left hover:bg-[var(--bg-interactive)] flex items-center gap-2 cursor-pointer"
@@ -891,8 +909,26 @@ export const JournalPage: React.FC = () => {
                       </button>
                       <button
                         type="button"
+                        onClick={async () => {
+                          const movingToVault = !activeEntry.vaulted;
+                          await patchRecord(db.entries, activeEntry.id, {
+                            vaulted: movingToVault,
+                            visibility: movingToVault ? 'private' : activeEntry.visibility,
+                            updatedAt: new Date().toISOString(),
+                          });
+                          setActionsMenuOpen(false);
+                          if (movingToVault) navigate(`/vault?entry=${activeEntry.id}`);
+                          else navigate(`/journal/${activeEntry.journalId}?entry=${activeEntry.id}`);
+                        }}
+                        className="w-full px-3.5 py-2 text-left hover:bg-[var(--bg-interactive)] flex items-center gap-2 cursor-pointer"
+                      >
+                        <LockKeyhole className="w-3.5 h-3.5" />
+                        {activeEntry.vaulted ? 'Return to Journal' : 'Keep in the Vault'}
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => {
-                          db.entries.update(activeEntry.id, { archived: !activeEntry.archived });
+                          patchRecord(db.entries, activeEntry.id, { archived: !activeEntry.archived });
                           setActionsMenuOpen(false);
                         }}
                         className="w-full px-3.5 py-2 text-left hover:bg-[var(--bg-interactive)] flex items-center gap-2 cursor-pointer"
@@ -968,6 +1004,33 @@ export const JournalPage: React.FC = () => {
                 </div>
               </div>
 
+              <fieldset className="journal-mood-fieldset">
+                <legend>How does this page feel?</legend>
+                <div className="journal-mood-options">
+                  {MOOD_OPTIONS.map(([mood, label]) => (
+                    <button
+                      key={mood}
+                      type="button"
+                      aria-pressed={draftMood === mood}
+                      onClick={() => {
+                        setDraftMood(mood);
+                        setSceneMood(mood === 'anxious' || mood === 'heavy' ? 'night' : mood === 'bright' || mood === 'grateful' || mood === 'hopeful' ? 'clear' : mood === 'tender' ? 'warm' : 'still');
+                        persistEntryChanges(activeEntry.id, { mood });
+                      }}
+                      className={`journal-mood-choice ${draftMood === mood ? 'is-selected' : ''}`}
+                    >
+                      <span className={`journal-mood-mark mood-${mood}`} aria-hidden="true" />
+                      {label}
+                    </button>
+                  ))}
+                  {draftMood && <button type="button" className="journal-mood-clear" onClick={() => {
+                    setDraftMood(null);
+                    setSceneMood('still');
+                    persistEntryChanges(activeEntry.id, { mood: null });
+                  }}>Clear</button>}
+                </div>
+              </fieldset>
+
               {/* TipTap Rich Editor */}
               <RichEditor
                 initialHtml={draftHtml}
@@ -982,6 +1045,12 @@ export const JournalPage: React.FC = () => {
                 wordCount={liveMetrics.wordCount}
                 readingTimeMinutes={liveMetrics.readingTimeMinutes}
                 saveStatus={saveStatus}
+                onTyping={(typing) => {
+                  if (!typing) return;
+                  setSceneTyping(true);
+                  if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+                  typingTimerRef.current = window.setTimeout(() => setSceneTyping(false), 900);
+                }}
               />
 
               {/* Attachments */}
@@ -1015,7 +1084,7 @@ export const JournalPage: React.FC = () => {
                             type="button"
                             aria-label={`Remove ${att.name}`}
                             onClick={() =>
-                              db.entries.update(activeEntry.id, {
+                              patchRecord(db.entries, activeEntry.id, {
                                 attachments: activeEntry.attachments.filter((a) => a.id !== att.id),
                               })
                             }
@@ -1092,7 +1161,7 @@ export const JournalPage: React.FC = () => {
                 type="button"
                 onClick={async () => {
                   if (!activeEntry) return;
-                  await db.entries.update(activeEntry.id, {
+                  await patchRecord(db.entries, activeEntry.id, {
                     journalId: j.id,
                     updatedAt: new Date().toISOString(),
                   });
