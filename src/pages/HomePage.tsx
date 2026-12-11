@@ -128,7 +128,7 @@ export const HomePage: React.FC = () => {
   const todaysPrompt = REFLECTION_PROMPTS[new Date(`${today}T12:00:00`).getDate() % REFLECTION_PROMPTS.length];
 
   const activeJournals = useMemo(() => journals.filter((journal) => !journal.archived), [journals]);
-  const activeEntries = useMemo(() => entries.filter((entry) => !entry.archived), [entries]);
+  const activeEntries = useMemo(() => entries.filter((entry) => !entry.archived && !entry.vaulted), [entries]);
   const activeDocs = useMemo(() => docs.filter((doc) => !doc.archived), [docs]);
   const entryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -172,7 +172,7 @@ export const HomePage: React.FC = () => {
   const onThisDayMemories = useMemo(
     () =>
       entries
-        .filter((entry) => entry.entryDate.slice(5) === today.slice(5) && entry.entryDate.slice(0, 4) !== today.slice(0, 4))
+        .filter((entry) => !entry.vaulted && entry.entryDate.slice(5) === today.slice(5) && entry.entryDate.slice(0, 4) !== today.slice(0, 4))
         .sort((a, b) => b.entryDate.localeCompare(a.entryDate))
         .slice(0, 3),
     [entries, today],

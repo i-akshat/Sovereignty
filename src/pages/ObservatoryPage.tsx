@@ -30,7 +30,7 @@ export const ObservatoryPage: React.FC = () => {
   const reducedMotion = useReducedMotion(settings.reducedMotion);
 
   const journals = useLiveQuery(() => db.journals.filter((j) => !j.archived).toArray(), []) ?? [];
-  const entries = useLiveQuery(() => db.entries.filter((e) => !e.archived).toArray(), []) ?? [];
+  const entries = useLiveQuery(() => db.entries.filter((e) => !e.archived && !e.vaulted).toArray(), []) ?? [];
   const docs = useLiveQuery(() => db.docs.filter((d) => !d.archived).toArray(), []) ?? [];
   const projects =
     useLiveQuery(() => db.projects.filter((p) => p.status !== 'archived').toArray(), []) ?? [];

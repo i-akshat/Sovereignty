@@ -1,6 +1,8 @@
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   Archive,
   Calendar,
@@ -14,9 +16,15 @@ import { db, todayIsoDate } from '../db/database';
 import { useUniverse } from '../context/UniverseContext';
 import { Badge, Card, EmptyState } from '../components/ui/Primitives';
 import { useReducedMotion } from '../utils/useReducedMotion';
+import { useSceneStore } from '../store/sceneStore';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const LazyArchiveCadenceChart = React.lazy(
   () => import('../components/charts/ArchiveCadenceChart'),
+);
+const LazyArchiveMemoryView = React.lazy(
+  () => import('../components/spatial/ArchiveMemoryView'),
 );
 
 const MONTH_NAMES = [
@@ -38,6 +46,9 @@ export const ArchivePage: React.FC = () => {
   const navigate = useNavigate();
   const { settings } = useUniverse();
   const reducedMotion = useReducedMotion(settings.reducedMotion);
+  const webglAvailable = useSceneStore((state) => state.webglAvailable);
+  const memoryJourneyRef = useRef<HTMLDivElement>(null);
+  const setMemoryProgress = useSceneStore((state) => state.setMemoryProgress);
   const entries = useLiveQuery(() => db.entries.toArray(), []) ?? [];
   const journals = useLiveQuery(() => db.journals.toArray(), []) ?? [];
 
@@ -59,7 +70,7 @@ export const ArchivePage: React.FC = () => {
   const onThisDayEntries = useMemo(
     () =>
       entries
-        .filter((e) => e.entryDate.slice(5) === todayMonthDay && e.entryDate.slice(0, 4) !== todayYear)
+        .filter((e) => !e.vaulted && e.entryDate.slice(5) === todayMonthDay && e.entryDate.slice(0, 4) !== todayYear)
         .sort((a, b) => b.entryDate.localeCompare(a.entryDate)),
     [entries, todayMonthDay, todayYear],
   );
@@ -67,6 +78,7 @@ export const ArchivePage: React.FC = () => {
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return entries
+      .filter((e) => !e.vaulted)
       .filter((e) => (includeArchived ? true : !e.archived))
       .filter((e) => (onlyMilestones ? e.milestone : true))
       .filter((e) => {
@@ -93,6 +105,21 @@ export const ArchivePage: React.FC = () => {
     return Array.from(groups.entries());
   }, [filteredEntries]);
 
+  useEffect(() => {
+    if (viewMode !== 'timeline' || reducedMotion || !memoryJourneyRef.current || filteredEntries.length < 2) {
+      setMemoryProgress(0);
+      return;
+    }
+    const trigger = ScrollTrigger.create({
+      trigger: memoryJourneyRef.current,
+      start: 'top center',
+      end: 'bottom center',
+      scrub: 0.8,
+      onUpdate: (self) => setMemoryProgress(self.progress),
+    });
+    return () => { trigger.kill(); setMemoryProgress(0); };
+  }, [filteredEntries.length, reducedMotion, setMemoryProgress, viewMode]);
+
   // Calendar month cells
   const calendarCells = useMemo(() => {
     const firstDay = new Date(calYear, calMonth, 1).getDay();
@@ -112,6 +139,7 @@ export const ArchivePage: React.FC = () => {
   const entriesByDate = useMemo(() => {
     const map = new Map<string, typeof entries>();
     for (const e of entries) {
+      if (e.vaulted) continue;
       const list = map.get(e.entryDate) ?? [];
       list.push(e);
       map.set(e.entryDate, list);
@@ -206,14 +234,25 @@ export const ArchivePage: React.FC = () => {
 
       {/* VIEW: Timeline */}
       {viewMode === 'timeline' && (
-        <div className="space-y-8">
-          {entries.length > 0 && (
-            <Card className="p-4 sm:p-5 folio-frame">
-              <Suspense fallback={<div className="h-44" />}>
-                <LazyArchiveCadenceChart entries={entries} theme={settings.theme} reducedMotion={reducedMotion} />
-              </Suspense>
+        <div ref={memoryJourneyRef} className="archive-timeline-layout">
+          <aside className="archive-river-side">
+            <Card className="archive-river-card">
+              <div className="archive-river-heading"><div><span className="home-kicker">A WALK THROUGH THE YEARS</span><h2>River of memory</h2></div><span>{filteredEntries.length} pages</span></div>
+              <p className="archive-river-deck">Each page becomes a small, colored leaf along the way. Scroll the archive and follow your own trail.</p>
+              <div className="archive-river-window" role="img" aria-label="Interactive three-dimensional river of journal pages, colored by mood and scaled by length">
+                {filteredEntries.length && settings.enable3D && webglAvailable ? <Suspense fallback={<div className="archive-river-fallback" aria-hidden="true" />}><LazyArchiveMemoryView entries={filteredEntries} onSelect={(entry) => navigate(`/journal/${entry.journalId}?entry=${entry.id}`)} /></Suspense> : <div className="archive-river-fallback" aria-hidden="true" />}
+              </div>
+              <div className="archive-river-foot"><span>OLDER</span><span>NEWER</span></div>
             </Card>
-          )}
+          </aside>
+          <div className="archive-timeline-content space-y-8">
+            {entries.length > 0 && (
+              <Card className="p-4 sm:p-5 folio-frame">
+                <Suspense fallback={<div className="h-44" />}>
+                  <LazyArchiveCadenceChart entries={filteredEntries} theme={settings.theme} reducedMotion={reducedMotion} />
+                </Suspense>
+              </Card>
+            )}
           {timelineGroups.length === 0 ? (
             <EmptyState
               icon={<Archive className="w-5 h-5" />}
@@ -268,6 +307,7 @@ export const ArchivePage: React.FC = () => {
               );
             })
           )}
+          </div>
         </div>
       )}
 

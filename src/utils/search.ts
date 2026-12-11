@@ -80,6 +80,7 @@ export function searchUniverse(
 
   if (typeFilter === 'all' || typeFilter === 'entry') {
     for (const e of data.entries) {
+      if (e.vaulted) continue;
       const inTitle = e.title.toLowerCase().includes(trimmed);
       const inBody = e.contentText.toLowerCase().includes(trimmed);
       const inTags = e.tags.some((t) => t.toLowerCase().includes(trimmed));

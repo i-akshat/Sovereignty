@@ -27,6 +27,8 @@ export const ConnectedKnowledgePanel: React.FC<LinkManagerProps> = ({
   const docs = useLiveQuery(() => db.docs.toArray(), []) ?? [];
   const projects = useLiveQuery(() => db.projects.toArray(), []) ?? [];
   const links = useLiveQuery(() => db.links.toArray(), []) ?? [];
+  const vaultedEntryIds = useMemo(() => new Set(entries.filter((entry) => entry.vaulted).map((entry) => entry.id)), [entries]);
+  const itemIsVaulted = vaultedEntryIds.has(itemId);
 
   const nodeLookup = useMemo(() => {
     const map = new Map<
@@ -34,6 +36,7 @@ export const ConnectedKnowledgePanel: React.FC<LinkManagerProps> = ({
       { id: string; type: 'entry' | 'doc' | 'project'; title: string; subtitle: string; route: string }
     >();
     for (const e of entries) {
+      if (e.vaulted) continue;
       map.set(e.id, {
         id: e.id,
         type: 'entry',
@@ -64,8 +67,13 @@ export const ConnectedKnowledgePanel: React.FC<LinkManagerProps> = ({
   }, [entries, docs, projects]);
 
   const connectedEdges = useMemo(
-    () => links.filter((l) => l.sourceId === itemId || l.targetId === itemId),
-    [links, itemId],
+    () => links.filter((link) => {
+      if (link.sourceId !== itemId && link.targetId !== itemId) return false;
+      if (itemIsVaulted) return true;
+      const otherId = link.sourceId === itemId ? link.targetId : link.sourceId;
+      return !vaultedEntryIds.has(otherId);
+    }),
+    [itemIsVaulted, links, itemId, vaultedEntryIds],
   );
 
   const alreadyLinkedIds = useMemo(() => {
