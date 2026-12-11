@@ -19,5 +19,7 @@
 ### Release checks
 
 - `npm run build` succeeds, including the TypeScript build and Vite production bundle.
-- Unit and browser tests were not rerun for this release preparation.
-- Public deployment and package publication have not been triggered.
+- GitHub Actions unit and integration tests, production build, Pages deployment, and npm/container publishing succeeded for `c306aa9`.
+- Local Vitest and Playwright suites were not rerun separately.
+- Published site: https://i-akshat.github.io/Sovereignty/
+- Public deployment and package publication completed for `v1.2.0`.

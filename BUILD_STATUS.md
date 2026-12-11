@@ -17,7 +17,8 @@ React 19, TypeScript, Vite 6, Tailwind CSS 4, React Router 7, Dexie/IndexedDB, Z
 ## Local build
 
 - `npm run build`: **passed** after the interface changes. This includes `tsc -b` and the Vite production build.
-- Vitest and Playwright: **not rerun** during this release preparation.
+- GitHub Actions unit and integration tests, production build, Pages deployment, and npm/container publishing: **passed** for `c306aa9`.
+- Local Vitest and Playwright suites were not rerun separately.
 - Vite reports large minified chunks for Three.js and ECharts (about 1.13 MB each). Those libraries load through route-level chunks; the warning is informational.
 - The build generates 62 PWA precache entries, totaling about 3.8 MB.
 
@@ -30,7 +31,7 @@ React 19, TypeScript, Vite 6, Tailwind CSS 4, React Router 7, Dexie/IndexedDB, Z
 - GitHub Pages: `https://i-akshat.github.io/Sovereignty/`.
 - GitHub Packages: `@i-akshat/sovereignty` and `ghcr.io/i-akshat/sovereignty` via `.github/workflows/package.yml`.
 - Netlify settings are in `netlify.toml`.
-- The public deploy and package workflows have not been triggered.
+- GitHub Pages deployment and tag-triggered package publication succeeded for `v1.2.0`.
 
 ## Local-first limits
 
