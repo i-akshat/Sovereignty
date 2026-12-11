@@ -1,6 +1,6 @@
 # Sovereignty · Build status
 
-Updated 2026-12-12 · version 1.4.0 release candidate
+Updated 2026-12-12 · version 1.4.0 released
 
 ## Product changes
 
@@ -18,13 +18,16 @@ Updated 2026-12-12 · version 1.4.0 release candidate
 - PWA build: 56 precache entries, about 3.0 MB.
 - End-to-end checks: passed, 6 tests; 2 mobile-project cases are intentionally skipped. The suite covers journal, archive, insights, lock/unlock, responsive overflow, and offline shell behavior.
 - Captured desktop (1440px) and mobile (390px) screenshots and renderer metrics in local artifacts/final.
+- Browser scene metrics: 55 fps desktop (35 draw calls, 3,108 triangles) and 60 fps mobile (30 draw calls, 2,168 triangles); both reported 0 textures.
 
 ## Package and deployment
 
 - Package version: 1.4.0 in package.json and package-lock.json.
 - Release notes: CHANGELOG.md.
-- Local package archive and web bundle are generated as release artifacts.
-- GitHub Pages deploys from main. GitHub Packages and GHCR publish from tagged releases through GitHub Actions.
+- [GitHub release v1.4.0](https://github.com/i-akshat/Sovereignty/releases/tag/v1.4.0) includes the npm tarball and static web bundle.
+- Local copies: i-akshat-sovereignty-1.4.0.tgz and sovereignty-v1.4.0-web.zip.
+- GitHub Pages deployment, GitHub Packages publication, and the GHCR container image all completed successfully through GitHub Actions.
+- Published site: https://i-akshat.github.io/Sovereignty/.
 
 ## Local-first limits
 
