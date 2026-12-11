@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sovereignty — The Personal Universe</title>
+    <script>
+      // Single Page Apps for GitHub Pages (https://github.com/rafgraph/spa-github-pages)
+      // Preserves subpath deployments (e.g. /repo-name/journal/123) without a server.
+      (function () {
+        var l = window.location;
+        // Count how many path segments belong to the repo base (1 for project pages, 0 for root)
+        var pathSegmentsToKeep = l.pathname.split('/').length > 2 && l.hostname.endsWith('github.io') ? 1 : 0;
+        l.replace(
+          l.protocol +
+            '//' +
+            l.hostname +
+            (l.port ? ':' + l.port : '') +
+            l.pathname
+              .split('/')
+              .slice(0, 1 + pathSegmentsToKeep)
+              .join('/') +
+            '/?/' +
+            l.pathname
+              .slice(1)
+              .split('/')
+              .slice(pathSegmentsToKeep)
+              .join('/')
+              .replace(/&/g, '~and~') +
+            (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
+            l.hash
+        );
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

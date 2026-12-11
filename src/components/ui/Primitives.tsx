@@ -1,0 +1,309 @@
+import React, { useEffect } from 'react';
+import {
+  BookOpen,
+  Compass,
+  Feather,
+  Globe,
+  Link2,
+  Lock,
+  Sparkles,
+  Users,
+  X,
+} from 'lucide-react';
+import type { JournalCoverStyle, VisibilityLevel } from '../../types/sovereignty';
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  size?: 'sm' | 'md' | 'lg';
+}
+
+export const Button: React.FC<ButtonProps> = ({
+  variant = 'secondary',
+  size = 'md',
+  className = '',
+  children,
+  ...rest
+}) => {
+  const base =
+    'inline-flex items-center justify-center gap-2 font-medium transition-colors rounded-[var(--radius-sm)] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed select-none';
+  const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
+    primary:
+      'bg-[var(--accent)] text-[var(--accent-contrast)] hover:bg-[var(--accent-strong)] shadow-sm',
+    secondary:
+      'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-medium)] hover:bg-[var(--bg-interactive)]',
+    ghost:
+      'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-interactive)]',
+    danger:
+      'bg-[var(--status-danger)]/15 text-[var(--status-danger)] border border-[var(--status-danger)]/35 hover:bg-[var(--status-danger)]/25',
+  };
+  const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
+    sm: 'text-xs px-2.5 py-1.5 min-h-[32px]',
+    md: 'text-sm px-3.5 py-2 min-h-[38px]',
+    lg: 'text-sm px-5 py-2.5 min-h-[44px]',
+  };
+
+  return (
+    <button className={`${base} ${variants[variant]} ${sizes[size]} ${className}`} {...rest}>
+      {children}
+    </button>
+  );
+};
+
+export const Card: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  onClick?: () => void;
+}> = ({ children, className = '', onClick }) => {
+  const Interactive = onClick ? 'button' : 'div';
+  return (
+    <Interactive
+      onClick={onClick}
+      className={`text-left w-full rounded-[var(--radius-md)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] transition-all ${
+        onClick
+          ? 'cursor-pointer hover:border-[var(--border-strong)] hover:-translate-y-0.5'
+          : ''
+      } ${className}`}
+    >
+      {children}
+    </Interactive>
+  );
+};
+
+export const Badge: React.FC<{
+  children: React.ReactNode;
+  tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
+  className?: string;
+}> = ({ children, tone = 'neutral', className = '' }) => {
+  const tones = {
+    neutral: 'bg-[var(--bg-interactive)] text-[var(--text-secondary)] border-[var(--border-subtle)]',
+    accent: 'bg-[var(--accent-soft)] text-[var(--accent-strong)] border-[var(--accent)]/25',
+    success: 'bg-[var(--status-success)]/12 text-[var(--status-success)] border-[var(--status-success)]/25',
+    warning: 'bg-[var(--status-warning)]/12 text-[var(--status-warning)] border-[var(--status-warning)]/25',
+    danger: 'bg-[var(--status-danger)]/12 text-[var(--status-danger)] border-[var(--status-danger)]/25',
+  };
+  return (
+    <span
+      className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full border ${tones[tone]} ${className}`}
+    >
+      {children}
+    </span>
+  );
+};
+
+export const VisibilityBadge: React.FC<{ visibility: VisibilityLevel }> = ({ visibility }) => {
+  const map: Record<
+    VisibilityLevel,
+    { label: string; icon: React.ReactNode; tone: 'neutral' | 'accent' | 'warning' }
+  > = {
+    private: { label: 'Private (Local)', icon: <Lock className="w-3 h-3" />, tone: 'neutral' },
+    public: { label: 'Public Export Ready', icon: <Globe className="w-3 h-3" />, tone: 'accent' },
+    unlisted: { label: 'Unlisted Slug', icon: <Link2 className="w-3 h-3" />, tone: 'warning' },
+    shared: { label: 'Shared (Future)', icon: <Users className="w-3 h-3" />, tone: 'neutral' },
+    collaborative: {
+      label: 'Collaborative (Future)',
+      icon: <Users className="w-3 h-3" />,
+      tone: 'neutral',
+    },
+  };
+  const cfg = map[visibility];
+  return (
+    <Badge tone={cfg.tone}>
+      {cfg.icon}
+      {cfg.label}
+    </Badge>
+  );
+};
+
+export const Modal: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  maxWidth?: string;
+  children: React.ReactNode;
+}> = ({ open, onClose, title, subtitle, maxWidth = 'max-w-xl', children }) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className={`w-full ${maxWidth} max-h-[90vh] flex flex-col bg-[var(--bg-surface)] border border-[var(--border-medium)] rounded-t-[var(--radius-xl)] sm:rounded-[var(--radius-lg)] shadow-[var(--shadow-ambient)] overflow-hidden`}
+      >
+        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[var(--border-subtle)]">
+          <div>
+            <h2 className="font-editorial text-xl font-medium text-[var(--text-primary)]">
+              {title}
+            </h2>
+            {subtitle && <p className="text-xs text-[var(--text-secondary)] mt-0.5">{subtitle}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="p-2 rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-interactive)] cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="p-5 overflow-y-auto">{children}</div>
+      </div>
+    </div>
+  );
+};
+
+export const ConfirmDialog: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  danger?: boolean;
+}> = ({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  message,
+  confirmLabel = 'Confirm',
+  danger = true,
+}) => (
+  <Modal open={open} onClose={onClose} title={title} maxWidth="max-w-md">
+    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{message}</p>
+    <div className="mt-6 flex justify-end gap-2.5">
+      <Button variant="ghost" onClick={onClose}>
+        Cancel
+      </Button>
+      <Button
+        variant={danger ? 'danger' : 'primary'}
+        onClick={() => {
+          onConfirm();
+          onClose();
+        }}
+      >
+        {confirmLabel}
+      </Button>
+    </div>
+  </Modal>
+);
+
+export const EmptyState: React.FC<{
+  icon?: React.ReactNode;
+  title: string;
+  description: string;
+  action?: React.ReactNode;
+}> = ({ icon, title, description, action }) => (
+  <div className="flex flex-col items-center justify-center text-center px-6 py-12 rounded-[var(--radius-lg)] border border-dashed border-[var(--border-medium)] bg-[var(--bg-elevated)]/50">
+    <div className="w-11 h-11 rounded-full bg-[var(--accent-soft)] text-[var(--accent-strong)] flex items-center justify-center mb-3.5">
+      {icon ?? <Sparkles className="w-5 h-5" />}
+    </div>
+    <h3 className="font-editorial text-xl font-medium text-[var(--text-primary)]">{title}</h3>
+    <p className="text-sm text-[var(--text-secondary)] max-w-md mt-1.5 leading-relaxed">
+      {description}
+    </p>
+    {action && <div className="mt-5">{action}</div>}
+  </div>
+);
+
+const COVER_STYLES: Record<JournalCoverStyle, { bg: string; spine: string; text: string }> = {
+  'obsidian-linen': {
+    bg: 'linear-gradient(145deg, #1A1A22 0%, #101014 100%)',
+    spine: '#C8A263',
+    text: '#F2ECE1',
+  },
+  'parchment-gold': {
+    bg: 'linear-gradient(145deg, #EAE0CE 0%, #D9CCB4 100%)',
+    spine: '#8F6831',
+    text: '#1C1915',
+  },
+  'botanical-folio': {
+    bg: 'linear-gradient(145deg, #1E2B24 0%, #131B17 100%)',
+    spine: '#7DA689',
+    text: '#EAF2EC',
+  },
+  'midnight-atlas': {
+    bg: 'linear-gradient(145deg, #1A2430 0%, #111720 100%)',
+    spine: '#7899B2',
+    text: '#EBF1F6',
+  },
+  'terracotta-seal': {
+    bg: 'linear-gradient(145deg, #33201B 0%, #1F1411 100%)',
+    spine: '#C87B64',
+    text: '#F7EDE9',
+  },
+  'slate-observatory': {
+    bg: 'linear-gradient(145deg, #25222C 0%, #16141B 100%)',
+    spine: '#B18EB7',
+    text: '#F2EDF5',
+  },
+};
+
+export function renderJournalIcon(icon: string, className = 'w-4 h-4') {
+  switch (icon) {
+    case 'compass':
+      return <Compass className={className} />;
+    case 'feather':
+      return <Feather className={className} />;
+    case 'sparkles':
+      return <Sparkles className={className} />;
+    default:
+      return <BookOpen className={className} />;
+  }
+}
+
+export const JournalCover: React.FC<{
+  name: string;
+  coverStyle: JournalCoverStyle;
+  icon: string;
+  accentColor: string;
+  entryCount?: number;
+  compact?: boolean;
+}> = ({ name, coverStyle, icon, accentColor, entryCount, compact = false }) => {
+  const palette = COVER_STYLES[coverStyle] ?? COVER_STYLES['obsidian-linen'];
+  return (
+    <div
+      className={`relative rounded-[var(--radius-md)] overflow-hidden border border-white/10 shadow-[var(--shadow-card)] flex flex-col justify-between ${
+        compact ? 'p-3.5 min-h-[108px]' : 'p-5 min-h-[156px]'
+      }`}
+      style={{ background: palette.bg, color: palette.text }}
+    >
+      {/* Book spine rule */}
+      <div
+        className="absolute left-0 top-0 bottom-0 w-2"
+        style={{ backgroundColor: accentColor || palette.spine }}
+      />
+      <div className="pl-2 flex items-center justify-between">
+        <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/10">
+          {renderJournalIcon(icon, 'w-4 h-4')}
+        </span>
+        {typeof entryCount === 'number' && (
+          <span className="text-[11px] uppercase tracking-wider opacity-75">
+            {entryCount} {entryCount === 1 ? 'entry' : 'entries'}
+          </span>
+        )}
+      </div>
+      <div className="pl-2 mt-4">
+        <div className={`font-editorial font-medium leading-tight ${compact ? 'text-base' : 'text-xl'}`}>
+          {name}
+        </div>
+      </div>
+    </div>
+  );
+};

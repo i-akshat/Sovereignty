@@ -1,0 +1,71 @@
+import React, { Suspense } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { UniverseProvider } from './context/UniverseContext';
+import { ErrorBoundary } from './components/shell/ErrorBoundary';
+import { AppShell } from './components/shell/AppShell';
+
+const HomePage = React.lazy(() =>
+  import('./pages/HomePage').then((m) => ({ default: m.HomePage })),
+);
+const JournalPage = React.lazy(() =>
+  import('./pages/JournalPage').then((m) => ({ default: m.JournalPage })),
+);
+const LibraryPage = React.lazy(() =>
+  import('./pages/LibraryPage').then((m) => ({ default: m.LibraryPage })),
+);
+const AtlasPage = React.lazy(() =>
+  import('./pages/AtlasPage').then((m) => ({ default: m.AtlasPage })),
+);
+const ArchivePage = React.lazy(() =>
+  import('./pages/ArchivePage').then((m) => ({ default: m.ArchivePage })),
+);
+const StudioPage = React.lazy(() =>
+  import('./pages/StudioPage').then((m) => ({ default: m.StudioPage })),
+);
+const ObservatoryPage = React.lazy(() =>
+  import('./pages/ObservatoryPage').then((m) => ({ default: m.ObservatoryPage })),
+);
+const PublishPage = React.lazy(() =>
+  import('./pages/PublishPage').then((m) => ({ default: m.PublishPage })),
+);
+const SettingsPage = React.lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+
+const RouteFallback: React.FC = () => (
+  <div className="min-h-[50vh] flex items-center justify-center text-sm text-[var(--text-muted)]">
+    Opening world...
+  </div>
+);
+
+export function App() {
+  const base = import.meta.env.BASE_URL || '/';
+
+  return (
+    <ErrorBoundary>
+      <UniverseProvider>
+        <BrowserRouter basename={base}>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route element={<AppShell />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/journal" element={<JournalPage />} />
+                <Route path="/journal/:journalId" element={<JournalPage />} />
+                <Route path="/library" element={<LibraryPage />} />
+                <Route path="/atlas" element={<AtlasPage />} />
+                <Route path="/archive" element={<ArchivePage />} />
+                <Route path="/studio" element={<StudioPage />} />
+                <Route path="/observatory" element={<ObservatoryPage />} />
+                <Route path="/publish" element={<PublishPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Route>
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </UniverseProvider>
+    </ErrorBoundary>
+  );
+}
+
+export default App;

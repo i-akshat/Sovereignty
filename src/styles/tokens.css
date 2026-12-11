@@ -1,0 +1,148 @@
+/* Sovereignty Design System Tokens */
+:root {
+  --font-serif: 'Newsreader Variable', 'Cormorant Garamond Variable', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --reading-size: 17px;
+  --reading-line-height: 1.75;
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+
+  --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-base: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-slow: 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dark Theme: Observatory Obsidian */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-void: #0b0b0e;
+  --bg-surface: #121216;
+  --bg-elevated: #18181e;
+  --bg-interactive: #21212a;
+  --bg-glass: rgba(18, 18, 22, 0.84);
+
+  --text-primary: #f2ece1;
+  --text-secondary: #b4ab9c;
+  --text-muted: #7d766b;
+
+  --border-subtle: rgba(242, 236, 225, 0.08);
+  --border-medium: rgba(242, 236, 225, 0.14);
+  --border-strong: rgba(242, 236, 225, 0.24);
+
+  --shadow-ambient: 0 12px 36px -12px rgba(0, 0, 0, 0.65);
+  --shadow-card: 0 4px 20px -4px rgba(0, 0, 0, 0.45);
+
+  --status-success: #79a385;
+  --status-warning: #d6a95c;
+  --status-danger: #cf6e62;
+  --status-info: #7893a8;
+
+  --accent: #c8a263;
+  --accent-strong: #dfc088;
+  --accent-soft: rgba(200, 162, 99, 0.14);
+  --accent-contrast: #12110f;
+}
+
+/* Light Theme: Warm Parchment */
+[data-theme='light'] {
+  color-scheme: light;
+  --bg-void: #ede7db;
+  --bg-surface: #f7f3ea;
+  --bg-elevated: #fcfaf4;
+  --bg-interactive: #e7dfd0;
+  --bg-glass: rgba(247, 243, 234, 0.88);
+
+  --text-primary: #1c1915;
+  --text-secondary: #564f45;
+  --text-muted: #847b6e;
+
+  --border-subtle: rgba(28, 25, 21, 0.09);
+  --border-medium: rgba(28, 25, 21, 0.16);
+  --border-strong: rgba(28, 25, 21, 0.28);
+
+  --shadow-ambient: 0 12px 32px -12px rgba(45, 35, 20, 0.14);
+  --shadow-card: 0 2px 14px -4px rgba(45, 35, 20, 0.09);
+
+  --status-success: #457252;
+  --status-warning: #9e6e1e;
+  --status-danger: #a84237;
+  --status-info: #466378;
+
+  --accent: #8f6831;
+  --accent-strong: #6e4e21;
+  --accent-soft: rgba(143, 104, 49, 0.12);
+  --accent-contrast: #fcfaf4;
+}
+
+/* Accent Overrides */
+[data-theme='dark'][data-accent='sage'] {
+  --accent: #7da689;
+  --accent-strong: #9bc4a7;
+  --accent-soft: rgba(125, 166, 137, 0.15);
+}
+[data-theme='light'][data-accent='sage'] {
+  --accent: #446f52;
+  --accent-strong: #32553d;
+  --accent-soft: rgba(68, 111, 82, 0.12);
+}
+
+[data-theme='dark'][data-accent='slate'] {
+  --accent: #7899b2;
+  --accent-strong: #9ab9d1;
+  --accent-soft: rgba(120, 153, 178, 0.16);
+}
+[data-theme='light'][data-accent='slate'] {
+  --accent: #42637c;
+  --accent-strong: #2f4b61;
+  --accent-soft: rgba(66, 99, 124, 0.12);
+}
+
+[data-theme='dark'][data-accent='terracotta'] {
+  --accent: #c87b64;
+  --accent-strong: #de9984;
+  --accent-soft: rgba(200, 123, 100, 0.16);
+}
+[data-theme='light'][data-accent='terracotta'] {
+  --accent: #9a4d38;
+  --accent-strong: #7a3927;
+  --accent-soft: rgba(154, 77, 56, 0.12);
+}
+
+[data-theme='dark'][data-accent='plum'] {
+  --accent: #b18eb7;
+  --accent-strong: #caa9cf;
+  --accent-soft: rgba(177, 142, 183, 0.15);
+}
+[data-theme='light'][data-accent='plum'] {
+  --accent: #724e79;
+  --accent-strong: #583a5e;
+  --accent-soft: rgba(114, 78, 121, 0.12);
+}
+
+/* Reduced Motion */
+[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] *::before,
+[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
