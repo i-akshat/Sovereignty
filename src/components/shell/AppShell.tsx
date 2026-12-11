@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   BookOpen,
+  BarChart3,
   CalendarClock,
   Compass,
   Feather,
@@ -24,8 +25,11 @@ import { SearchModal } from './SearchModal';
 import { QuickCaptureModal } from './QuickCaptureModal';
 import { CinematicLoader } from './CinematicLoader';
 import { useReducedMotion } from '../../utils/useReducedMotion';
+import { scenePlaceForPath, useSceneStore } from '../../store/sceneStore';
 
 gsap.registerPlugin(ScrollTrigger);
+
+const LazyUniverseCanvas = React.lazy(() => import('../spatial/UniverseCanvas'));
 
 interface NavItem {
   to: string;
@@ -44,6 +48,7 @@ const WORLDS_NAV: NavItem[] = [
 
 const SECONDARY_NAV: NavItem[] = [
   { to: '/observatory', label: 'Observatory', icon: <Compass className="w-4 h-4" /> },
+  { to: '/insights', label: 'Insights', icon: <BarChart3 className="w-4 h-4" /> },
   { to: '/publish', label: 'Publish', icon: <Globe className="w-4 h-4" /> },
   { to: '/settings', label: 'Preferences', icon: <Settings className="w-4 h-4" /> },
 ];
@@ -63,9 +68,36 @@ export const AppShell: React.FC = () => {
   } = useUniverse();
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [spatialCanvasActivated, setSpatialCanvasActivated] = useState(false);
+  const [fontsReady, setFontsReady] = useState(false);
   const lenisRef = useRef<Lenis | null>(null);
+  const eventSourceRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion(settings.reducedMotion);
   const location = useLocation();
+  const scenePlace = scenePlaceForPath(location.pathname);
+  const spatialRoute = scenePlace === 'home' || scenePlace === 'observatory' || scenePlace === 'archive' || scenePlace === 'insights';
+  const rendererReady = useSceneStore((state) => state.rendererReady);
+
+  useEffect(() => {
+    let mounted = true;
+    const fonts = document.fonts;
+    if (!fonts) {
+      setFontsReady(true);
+      return;
+    }
+    void fonts.ready.then(() => { if (mounted) setFontsReady(true); }).catch(() => { if (mounted) setFontsReady(true); });
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
+    const scene = useSceneStore.getState();
+    scene.setPlace(scenePlace);
+    if (scenePlace !== 'journal') scene.setTyping(false);
+    scene.setSceneActive(spatialRoute && settings.enable3D);
+    scene.setQualityPreference(settings.qualityTier);
+    scene.setReducedMotion(reducedMotion);
+    if (spatialRoute && settings.enable3D) setSpatialCanvasActivated(true);
+  }, [scenePlace, spatialRoute, settings.enable3D, settings.qualityTier, reducedMotion]);
 
   // Lenis smooth scroll synced with GSAP ScrollTrigger (respects reducedMotion)
   useEffect(() => {
@@ -108,10 +140,23 @@ export const AppShell: React.FC = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-void)] text-[var(--text-primary)] paper-grain">
+    <div ref={eventSourceRef} className="app-shell-root min-h-screen flex flex-col bg-[var(--bg-void)] text-[var(--text-primary)] paper-grain">
+      {spatialCanvasActivated && settings.enable3D && (
+        <React.Suspense fallback={null}>
+          <LazyUniverseCanvas
+            eventSource={eventSourceRef}
+            qualityPreference={settings.qualityTier}
+            reducedMotion={reducedMotion}
+            enabled
+          />
+        </React.Suspense>
+      )}
       {introOpen && (
         <CinematicLoader
           ready={ready}
+          fontsReady={fontsReady}
+          rendererReady={rendererReady}
+          requiresRenderer={settings.enable3D && spatialRoute}
           reducedMotion={reducedMotion}
           introSeen={settings.introSeen}
           forceReplay={introForceReplay}
@@ -156,7 +201,7 @@ export const AppShell: React.FC = () => {
 
         {/* Right Utility & Observatory Controls */}
         <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
-          <nav aria-label="Observatory and governance" className="hidden lg:flex items-center gap-1">
+          <nav aria-label="Observatory and governance" className="hidden xl:flex items-center gap-1">
             {SECONDARY_NAV.map((item) => (
               <NavLink
                 key={item.to}
@@ -177,7 +222,7 @@ export const AppShell: React.FC = () => {
           </nav>
 
           {/* Compact tablet icons for secondary routes */}
-          <div className="header-secondary-compact flex lg:hidden items-center gap-1">
+          <div className="header-secondary-compact flex xl:hidden items-center gap-1">
             {SECONDARY_NAV.map((item) => (
               <NavLink
                 key={item.to}
@@ -271,7 +316,9 @@ export const AppShell: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 pb-24 md:pb-10">
-        <Outlet key={location.pathname} />
+        <React.Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center text-sm text-[var(--text-muted)]">Opening world…</div>}>
+          <Outlet key={location.pathname} />
+        </React.Suspense>
       </main>
 
       {/* Mobile Bottom Thumb Navigation */}

@@ -1,5 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import * as echarts from 'echarts';
+import * as echarts from 'echarts/core';
+import type { EChartsOption } from 'echarts';
+import { GraphChart } from 'echarts/charts';
+import { AriaComponent, LegendComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+
+echarts.use([GraphChart, AriaComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 export interface AtlasNodeItem {
   id: string;
@@ -92,7 +98,7 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
     const labelColor = isDark ? '#efeee6' : '#252a25';
     const edgeColor = isDark ? 'rgba(189, 139, 110, 0.32)' : 'rgba(153, 94, 73, 0.34)';
 
-    const option: echarts.EChartsOption = {
+    const option: EChartsOption = {
       backgroundColor: 'transparent',
       aria: {
         enabled: true,

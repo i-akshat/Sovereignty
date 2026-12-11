@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Database,
   Download,
+  Gauge,
   HardDrive,
+  LockKeyhole,
   Moon,
   ShieldAlert,
   Sun,
@@ -15,11 +18,14 @@ import { useUniverse } from '../context/UniverseContext';
 import type { UserSettings } from '../types/sovereignty';
 import {
   exportUniverseBundle,
+  createEncryptedBackupFile,
   importUniverseBundle,
+  restoreEncryptedBackupFile,
   triggerFileDownload,
 } from '../utils/exportImport';
 import { formatBytes } from '../utils/attachments';
 import { Badge, Button, Card, ConfirmDialog } from '../components/ui/Primitives';
+import { useSceneStore } from '../store/sceneStore';
 
 const ACCENT_OPTIONS: Array<{
   id: UserSettings['accentPalette'];
@@ -33,8 +39,20 @@ const ACCENT_OPTIONS: Array<{
   { id: 'plum', label: 'Plum', swatch: '#AE91AD' },
 ];
 
+const QUALITY_OPTIONS = [
+  { id: 'auto', label: 'Automatic', detail: 'Adjusts to keep motion smooth.' },
+  { id: 'high', label: 'High', detail: 'More detail and resolution.' },
+  { id: 'medium', label: 'Balanced', detail: 'A steady middle ground.' },
+  { id: 'low', label: 'Low', detail: 'Fewer objects for older devices.' },
+] as const;
+
 export const SettingsPage: React.FC = () => {
-  const { settings, updateUserSettings, notify } = useUniverse();
+  const { settings, updateUserSettings, notify, lockNow } = useUniverse();
+  const fps = useSceneStore((state) => state.fps);
+  const drawCalls = useSceneStore((state) => state.drawCalls);
+  const triangles = useSceneStore((state) => state.triangles);
+  const geometries = useSceneStore((state) => state.geometries);
+  const textures = useSceneStore((state) => state.textures);
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const [diag, setDiag] = useState<{
@@ -44,6 +62,9 @@ export const SettingsPage: React.FC = () => {
   }>({ persisted: false, usageBytes: null, quotaBytes: null });
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [confirmClearSamples, setConfirmClearSamples] = useState(false);
+  const [backupPassphrase, setBackupPassphrase] = useState('');
+  const [pendingEncryptedBackup, setPendingEncryptedBackup] = useState<string | null>(null);
+  const [restorePassphrase, setRestorePassphrase] = useState('');
 
   const refreshDiagnostics = async () => {
     const d = await getStorageDiagnostics();
@@ -84,6 +105,12 @@ export const SettingsPage: React.FC = () => {
     if (!file) return;
     try {
       const text = await file.text();
+      const preview = JSON.parse(text) as { format?: string };
+      if (preview.format === 'sovereignty-encrypted-backup') {
+        setPendingEncryptedBackup(text);
+        setRestorePassphrase('');
+        return;
+      }
       const res = await importUniverseBundle(text, importMode);
       notify({
         tone: 'success',
@@ -97,6 +124,38 @@ export const SettingsPage: React.FC = () => {
         title: 'Import rejected',
         description: err instanceof Error ? err.message : 'Invalid backup file.',
       });
+    }
+  };
+
+  const handleExportEncrypted = async (event: React.FormEvent) => {
+    event.preventDefault();
+    try {
+      const bundle = await exportUniverseBundle();
+      const encrypted = await createEncryptedBackupFile(bundle, backupPassphrase);
+      triggerFileDownload(
+        `sovereignty-sealed-${new Date().toISOString().slice(0, 10)}.json`,
+        JSON.stringify(encrypted),
+        'application/json',
+      );
+      setBackupPassphrase('');
+      await updateUserSettings({ lastBackupAt: new Date().toISOString() });
+      notify({ tone: 'success', title: 'Encrypted backup saved', description: 'Keep its separate passphrase somewhere safe.' });
+    } catch (err) {
+      notify({ tone: 'error', title: 'Encrypted backup failed', description: err instanceof Error ? err.message : 'Unable to seal this backup.' });
+    }
+  };
+
+  const handleRestoreEncrypted = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!pendingEncryptedBackup) return;
+    try {
+      const res = await restoreEncryptedBackupFile(pendingEncryptedBackup, restorePassphrase, importMode);
+      setPendingEncryptedBackup(null);
+      setRestorePassphrase('');
+      notify({ tone: 'success', title: `Sealed backup restored (${importMode})`, description: `Loaded ${res.counts.entries} entries and ${res.counts.docs} notes.` });
+      await refreshDiagnostics();
+    } catch (err) {
+      notify({ tone: 'error', title: 'Backup could not be opened', description: err instanceof Error ? err.message : 'Try the backup passphrase again.' });
     }
   };
 
@@ -143,6 +202,28 @@ export const SettingsPage: React.FC = () => {
             />
           </div>
         </div>
+      </Card>
+
+      <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <LockKeyhole className="w-5 h-5 mt-0.5 text-[var(--accent)]" />
+          <div>
+            <h2 className="font-editorial text-xl font-medium">Your local key</h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">The key is held in memory only while this journal is open. It locks when this tab is hidden or after 15 minutes without activity.</p>
+          </div>
+        </div>
+        <Button variant="secondary" onClick={lockNow}>Lock this journal</Button>
+      </Card>
+
+      <Card className="vault-settings-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <LockKeyhole className="w-5 h-5 mt-0.5 text-[var(--accent)]" />
+          <div>
+            <h2 className="font-editorial text-xl font-medium">Keepsakes, held apart</h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">A quiet room for pages you want outside your everyday search and timeline.</p>
+          </div>
+        </div>
+        <Link to="/vault" className="vault-room-link">Enter the keepsake room <span aria-hidden="true">↗</span></Link>
       </Card>
 
       {/* Appearance & Reading */}
@@ -260,6 +341,55 @@ export const SettingsPage: React.FC = () => {
             />
           </label>
         </div>
+
+        <div className="pt-2 space-y-2 border-t border-[var(--border-subtle)]">
+          <div>
+            <h3 className="text-sm font-medium">3D scene quality</h3>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">Choose detail for this device. Automatic is recommended.</p>
+          </div>
+          <div role="group" aria-label="3D scene quality" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {QUALITY_OPTIONS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={settings.qualityTier === option.id}
+                onClick={() => updateUserSettings({ qualityTier: option.id })}
+                className={`min-h-[48px] px-3 py-2 rounded-[var(--radius-sm)] border text-left transition-colors cursor-pointer ${
+                  settings.qualityTier === option.id
+                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-strong)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-interactive)]'
+                }`}
+              >
+                <span className="block text-xs font-medium">{option.label}</span>
+                <span className="block text-[10px] text-[var(--text-muted)] mt-0.5">{option.detail}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      <Card className="p-5 space-y-4">
+        <div className="flex items-start gap-3">
+          <Gauge className="w-5 h-5 text-[var(--accent)] mt-0.5" />
+          <div>
+            <h2 className="font-editorial text-xl font-medium">Scene performance</h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">Recent renderer measurements from this device. Open Home or the Observatory to refresh them.</p>
+          </div>
+        </div>
+        <dl className="grid grid-cols-2 sm:grid-cols-5 gap-px rounded-[var(--radius-sm)] overflow-hidden border border-[var(--border-subtle)] bg-[var(--border-subtle)]">
+          {[
+            ['Frame rate', fps ? `${fps} fps` : '—'],
+            ['Draw calls', drawCalls.toLocaleString()],
+            ['Triangles', triangles.toLocaleString()],
+            ['Geometry', geometries.toLocaleString()],
+            ['Textures', textures.toLocaleString()],
+          ].map(([label, value]) => (
+            <div key={label} className="bg-[var(--bg-surface)] px-3 py-3">
+              <dt className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">{label}</dt>
+              <dd className="font-mono-tech text-sm text-[var(--text-primary)] mt-1">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </Card>
 
       {/* Local-First Storage & Backup */}
@@ -271,7 +401,7 @@ export const SettingsPage: React.FC = () => {
               Local Storage, Backup &amp; Restore
             </h2>
             <p className="text-xs text-[var(--text-secondary)] mt-1">
-              Your universe lives inside this browser profile&apos;s IndexedDB. Export regular JSON backups—especially before clearing browser data or switching devices.
+              Your universe lives inside this browser profile&apos;s IndexedDB. Plain JSON exports contain readable text; choose a sealed backup for an encrypted copy.
             </p>
           </div>
           <Badge tone={diag.persisted ? 'success' : 'warning'}>
@@ -291,7 +421,7 @@ export const SettingsPage: React.FC = () => {
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[var(--text-secondary)]">Last JSON backup:</span>
+            <span className="text-[var(--text-secondary)]">Last backup:</span>
             <span>
               {settings.lastBackupAt
                 ? new Date(settings.lastBackupAt).toLocaleString()
@@ -322,7 +452,7 @@ export const SettingsPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="primary" onClick={handleExportAll}>
             <Download className="w-4 h-4" />
-            Export Full Universe (.json)
+            Export Readable JSON
           </Button>
 
           <div className="flex items-center gap-2">
@@ -352,6 +482,44 @@ export const SettingsPage: React.FC = () => {
             <Trash2 className="w-4 h-4" />
             Clear Example Items
           </Button>
+        </div>
+
+        <div className="grid gap-4 border-t border-[var(--border-subtle)] pt-5 md:grid-cols-2">
+          <form onSubmit={handleExportEncrypted} className="space-y-2.5">
+            <label htmlFor="encrypted-backup-passphrase" className="block text-sm font-medium">Sealed backup</label>
+            <p className="text-xs text-[var(--text-secondary)]">Choose a separate 12+ character passphrase and store it somewhere safe. The file will not contain readable journal text.</p>
+            <input
+              id="encrypted-backup-passphrase"
+              type="password"
+              minLength={12}
+              required
+              value={backupPassphrase}
+              onChange={(event) => setBackupPassphrase(event.target.value)}
+              autoComplete="new-password"
+              className="w-full min-h-11 px-3 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border-medium)] text-sm"
+            />
+            <Button type="submit" variant="secondary"><LockKeyhole className="w-4 h-4" /> Export encrypted backup</Button>
+          </form>
+
+          {pendingEncryptedBackup && (
+            <form onSubmit={handleRestoreEncrypted} className="space-y-2.5">
+              <label htmlFor="encrypted-restore-passphrase" className="block text-sm font-medium">Open sealed backup</label>
+              <p className="text-xs text-[var(--text-secondary)]">Enter the separate backup passphrase. This archive will merge or replace according to the selection above.</p>
+              <input
+                id="encrypted-restore-passphrase"
+                type="password"
+                required
+                value={restorePassphrase}
+                onChange={(event) => setRestorePassphrase(event.target.value)}
+                autoComplete="current-password"
+                className="w-full min-h-11 px-3 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border-medium)] text-sm"
+              />
+              <div className="flex gap-2">
+                <Button type="submit" variant="secondary"><LockKeyhole className="w-4 h-4" /> Open and restore</Button>
+                <Button type="button" variant="ghost" onClick={() => setPendingEncryptedBackup(null)}>Cancel</Button>
+              </div>
+            </form>
+          )}
         </div>
       </Card>
 

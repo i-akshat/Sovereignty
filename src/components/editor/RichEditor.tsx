@@ -48,6 +48,7 @@ interface RichEditorProps {
   readingTimeMinutes?: number;
   saveStatus?: 'idle' | 'saving' | 'saved' | 'error';
   editable?: boolean;
+  onTyping?: (typing: boolean) => void;
 }
 
 export const RichEditor: React.FC<RichEditorProps> = ({
@@ -62,6 +63,7 @@ export const RichEditor: React.FC<RichEditorProps> = ({
   readingTimeMinutes,
   saveStatus = 'saved',
   editable = true,
+  onTyping,
 }) => {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -92,8 +94,21 @@ export const RichEditor: React.FC<RichEditorProps> = ({
     editable,
     onUpdate: ({ editor: ed }) => {
       onChangeHtml(ed.getHTML());
+      onTyping?.(true);
     },
   });
+
+  useEffect(() => {
+    if (!editor) return;
+    const onFocus = () => onTyping?.(true);
+    const onBlur = () => onTyping?.(false);
+    editor.on('focus', onFocus);
+    editor.on('blur', onBlur);
+    return () => {
+      editor.off('focus', onFocus);
+      editor.off('blur', onBlur);
+    };
+  }, [editor, onTyping]);
 
   // Sync external initialHtml when switching documents or applying a template
   const lastExternalRef = useRef(initialHtml);

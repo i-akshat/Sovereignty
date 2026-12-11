@@ -25,6 +25,7 @@ import {
   createValidatedDoc,
   db,
   loadRecoveryDraft,
+  patchRecord,
   saveRecoveryDraft,
 } from '../db/database';
 import type {
@@ -116,15 +117,14 @@ export const LibraryPage: React.FC = () => {
     setDraftTags(activeDoc.tags);
     setSaveStatus('saved');
 
-    const recovered = loadRecoveryDraft('doc', activeDoc.id);
-    if (
-      recovered &&
-      recovered.savedAt > activeDoc.updatedAt &&
-      recovered.contentHtml !== activeDoc.contentHtml
-    ) {
-      setDraftHtml(recovered.contentHtml);
-      setDraftTitle(recovered.title);
-    }
+    let active = true;
+    void loadRecoveryDraft('doc', activeDoc.id).then((recovered) => {
+      if (active && recovered && recovered.savedAt > activeDoc.updatedAt && recovered.contentHtml !== activeDoc.contentHtml) {
+        setDraftHtml(recovered.contentHtml);
+        setDraftTitle(recovered.title);
+      }
+    });
+    return () => { active = false; };
   }, [activeDoc?.id]);
 
   const handleCreateDoc = async (parentDocId: string | null = null) => {
@@ -169,7 +169,7 @@ export const LibraryPage: React.FC = () => {
     const nextHtml = patch.contentHtml ?? draftHtml;
     const nextTags = patch.tags ?? draftTags;
 
-    saveRecoveryDraft({
+    void saveRecoveryDraft({
       itemId: docId,
       kind: 'doc',
       title: nextTitle,
@@ -181,7 +181,7 @@ export const LibraryPage: React.FC = () => {
     saveTimerRef.current = window.setTimeout(async () => {
       try {
         const metrics = computeTextMetrics(nextHtml);
-        await db.docs.update(docId, {
+        await patchRecord(db.docs, docId, {
           title: nextTitle,
           contentHtml: nextHtml,
           contentText: metrics.contentText,
@@ -299,7 +299,7 @@ export const LibraryPage: React.FC = () => {
   const handleAddProperty = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeDoc || !propKey.trim()) return;
-    await db.docs.update(activeDoc.id, {
+    await patchRecord(db.docs, activeDoc.id, {
       properties: { ...activeDoc.properties, [propKey.trim()]: propVal.trim() },
       updatedAt: new Date().toISOString(),
     });
@@ -309,7 +309,7 @@ export const LibraryPage: React.FC = () => {
 
   const handleAttachFile = async (att: Attachment) => {
     if (!activeDoc) return;
-    await db.docs.update(activeDoc.id, {
+    await patchRecord(db.docs, activeDoc.id, {
       attachments: [...activeDoc.attachments, att],
       updatedAt: new Date().toISOString(),
     });
@@ -533,7 +533,7 @@ export const LibraryPage: React.FC = () => {
                     aria-label="Document kind"
                     value={activeDoc.kind}
                     onChange={(e) =>
-                      db.docs.update(activeDoc.id, {
+                      patchRecord(db.docs, activeDoc.id, {
                         kind: e.target.value as LibraryDocKind,
                         updatedAt: new Date().toISOString(),
                       })
@@ -551,7 +551,7 @@ export const LibraryPage: React.FC = () => {
                     aria-label="Document collection"
                     value={activeDoc.collectionId ?? ''}
                     onChange={(e) =>
-                      db.docs.update(activeDoc.id, {
+                      patchRecord(db.docs, activeDoc.id, {
                         collectionId: e.target.value || null,
                         updatedAt: new Date().toISOString(),
                       })
@@ -570,7 +570,7 @@ export const LibraryPage: React.FC = () => {
                     aria-label="Document visibility"
                     value={activeDoc.visibility}
                     onChange={(e) =>
-                      db.docs.update(activeDoc.id, {
+                      patchRecord(db.docs, activeDoc.id, {
                         visibility: e.target.value as VisibilityLevel,
                         updatedAt: new Date().toISOString(),
                       })
@@ -587,7 +587,7 @@ export const LibraryPage: React.FC = () => {
                   <button
                     type="button"
                     aria-label={activeDoc.pinned ? 'Unpin note' : 'Pin note'}
-                    onClick={() => db.docs.update(activeDoc.id, { pinned: !activeDoc.pinned })}
+                    onClick={() => patchRecord(db.docs, activeDoc.id, { pinned: !activeDoc.pinned })}
                     className={`p-2 rounded-[var(--radius-xs)] cursor-pointer ${
                       activeDoc.pinned
                         ? 'text-[var(--accent-strong)] bg-[var(--accent-soft)]'
@@ -599,7 +599,7 @@ export const LibraryPage: React.FC = () => {
                   <button
                     type="button"
                     aria-label={activeDoc.favorite ? 'Unfavorite note' : 'Favorite note'}
-                    onClick={() => db.docs.update(activeDoc.id, { favorite: !activeDoc.favorite })}
+                    onClick={() => patchRecord(db.docs, activeDoc.id, { favorite: !activeDoc.favorite })}
                     className={`p-2 rounded-[var(--radius-xs)] cursor-pointer ${
                       activeDoc.favorite
                         ? 'text-[var(--accent-strong)] bg-[var(--accent-soft)]'
@@ -689,7 +689,7 @@ export const LibraryPage: React.FC = () => {
                         onClick={() => {
                           const next = { ...activeDoc.properties };
                           delete next[k];
-                          db.docs.update(activeDoc.id, { properties: next });
+                          patchRecord(db.docs, activeDoc.id, { properties: next });
                         }}
                         className="text-[var(--text-muted)] hover:text-[var(--status-danger)] cursor-pointer"
                       >

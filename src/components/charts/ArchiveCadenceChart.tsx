@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import * as echarts from 'echarts';
+import * as echarts from 'echarts/core';
+import type { EChartsOption } from 'echarts';
+import { BarChart } from 'echarts/charts';
+import { AriaComponent, GridComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
 import type { JournalEntry } from '../../types/sovereignty';
+
+echarts.use([BarChart, AriaComponent, GridComponent, TooltipComponent, CanvasRenderer]);
 
 interface ArchiveCadenceChartProps {
   entries: JournalEntry[];
@@ -87,7 +93,7 @@ export const ArchiveCadenceChart: React.FC<ArchiveCadenceChartProps> = ({
     const total = values.reduce((sum, value) => sum + value, 0);
     const unit = measure === 'entries' ? 'pages' : 'words';
 
-    const option: echarts.EChartsOption = {
+    const option: EChartsOption = {
       backgroundColor: 'transparent',
       animation: !reducedMotion,
       animationDurationUpdate: reducedMotion ? 0 : 320,

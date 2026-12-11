@@ -27,13 +27,13 @@ import {
 import { clearSampleContent } from '../db/seed';
 import { useUniverse } from '../context/UniverseContext';
 import { Badge, Button, Card, ConfirmDialog, JournalCover, Modal } from '../components/ui/Primitives';
-import type { SanctuarySelection } from '../components/spatial/SanctuaryCanvas';
+import type { SanctuarySelection } from '../components/spatial/SanctuaryScene';
 import { useReducedMotion } from '../utils/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const LazySanctuaryCanvas = React.lazy(
-  () => import('../components/spatial/SanctuaryCanvas'),
+const LazySanctuaryScene = React.lazy(
+  () => import('../components/spatial/SanctuaryView'),
 );
 
 const REFLECTION_PROMPTS = [
@@ -128,7 +128,7 @@ export const HomePage: React.FC = () => {
   const todaysPrompt = REFLECTION_PROMPTS[new Date(`${today}T12:00:00`).getDate() % REFLECTION_PROMPTS.length];
 
   const activeJournals = useMemo(() => journals.filter((journal) => !journal.archived), [journals]);
-  const activeEntries = useMemo(() => entries.filter((entry) => !entry.archived), [entries]);
+  const activeEntries = useMemo(() => entries.filter((entry) => !entry.archived && !entry.vaulted), [entries]);
   const activeDocs = useMemo(() => docs.filter((doc) => !doc.archived), [docs]);
   const entryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -172,7 +172,7 @@ export const HomePage: React.FC = () => {
   const onThisDayMemories = useMemo(
     () =>
       entries
-        .filter((entry) => entry.entryDate.slice(5) === today.slice(5) && entry.entryDate.slice(0, 4) !== today.slice(0, 4))
+        .filter((entry) => !entry.vaulted && entry.entryDate.slice(5) === today.slice(5) && entry.entryDate.slice(0, 4) !== today.slice(0, 4))
         .sort((a, b) => b.entryDate.localeCompare(a.entryDate))
         .slice(0, 3),
     [entries, today],
@@ -275,7 +275,8 @@ export const HomePage: React.FC = () => {
             <div className="home-scene">
               {showHero3D ? (
                 <Suspense fallback={<div className="home-scene-fallback">Opening your desk…</div>}>
-                  <LazySanctuaryCanvas
+                  <LazySanctuaryScene
+                    viewClassName="home-spatial-view"
                     journals={activeJournals}
                     docs={activeDocs}
                     projects={projects.filter((project) => project.status !== 'archived')}

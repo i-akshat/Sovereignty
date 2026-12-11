@@ -69,7 +69,6 @@ export default defineConfig({
           ],
           'vendor-data': ['dexie', 'dexie-react-hooks', 'zod'],
           'vendor-motion': ['framer-motion', 'gsap', 'lenis'],
-          'vendor-charts': ['echarts'],
         },
       },
     },

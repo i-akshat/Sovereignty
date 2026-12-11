@@ -1,0 +1,26 @@
+{
+  "viewport": 390,
+  "collectedAt": "2026-12-11T17:34:46.992Z",
+  "metrics": [
+    {
+      "label": "Frame rate",
+      "value": "45 fps"
+    },
+    {
+      "label": "Draw calls",
+      "value": "30"
+    },
+    {
+      "label": "Triangles",
+      "value": "2,168"
+    },
+    {
+      "label": "Geometry",
+      "value": "30"
+    },
+    {
+      "label": "Textures",
+      "value": "0"
+    }
+  ]
+}

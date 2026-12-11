@@ -18,6 +18,7 @@ import {
   createValidatedProject,
   createValidatedTask,
   db,
+  patchRecord,
   todayIsoDate,
 } from '../db/database';
 import type {
@@ -154,7 +155,7 @@ export const StudioPage: React.FC = () => {
         : task.status === 'in_progress'
           ? 'done'
           : 'todo');
-    await db.tasks.update(task.id, {
+    await patchRecord(db.tasks, task.id, {
       status: target,
       completedAt: target === 'done' ? new Date().toISOString() : null,
       updatedAt: new Date().toISOString(),
@@ -262,7 +263,7 @@ export const StudioPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() =>
-                        db.goals.update(g.id, {
+                        patchRecord(db.goals, g.id, {
                           completed: !g.completed,
                           progress: !g.completed ? 100 : g.progress,
                           completedAt: !g.completed ? new Date().toISOString() : null,
@@ -288,7 +289,7 @@ export const StudioPage: React.FC = () => {
                       value={g.progress}
                       aria-label={`Progress for ${g.title}`}
                       onChange={(e) =>
-                        db.goals.update(g.id, {
+                        patchRecord(db.goals, g.id, {
                           progress: Number(e.target.value),
                           completed: Number(e.target.value) === 100,
                         })
@@ -369,7 +370,7 @@ export const StudioPage: React.FC = () => {
                       aria-label="Project status"
                       value={selectedProject.status}
                       onChange={(e) =>
-                        db.projects.update(selectedProject.id, {
+                        patchRecord(db.projects, selectedProject.id, {
                           status: e.target.value as ProjectStatus,
                           updatedAt: new Date().toISOString(),
                         })
@@ -401,7 +402,7 @@ export const StudioPage: React.FC = () => {
                     rows={3}
                     value={selectedProject.notesHtml}
                     onChange={(e) =>
-                      db.projects.update(selectedProject.id, {
+                      patchRecord(db.projects, selectedProject.id, {
                         notesHtml: e.target.value,
                         updatedAt: new Date().toISOString(),
                       })

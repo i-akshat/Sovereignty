@@ -41,9 +41,10 @@ export const AtlasPage: React.FC = () => {
 
   const { nodes, visibleEdges } = useMemo(() => {
     const raw: Array<Omit<AtlasNodeItem, 'degree'>> = [];
+    const vaultedIds = new Set(entries.filter((entry) => entry.vaulted).map((entry) => entry.id));
 
     for (const e of entries) {
-      if (e.archived) continue;
+      if (e.archived || e.vaulted) continue;
       raw.push({
         id: e.id,
         type: 'entry',
@@ -89,6 +90,7 @@ export const AtlasPage: React.FC = () => {
 
     const degreeMap = new Map<string, number>();
     for (const edge of links) {
+      if (vaultedIds.has(edge.sourceId) || vaultedIds.has(edge.targetId)) continue;
       degreeMap.set(edge.sourceId, (degreeMap.get(edge.sourceId) ?? 0) + 1);
       degreeMap.set(edge.targetId, (degreeMap.get(edge.targetId) ?? 0) + 1);
     }

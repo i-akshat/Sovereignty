@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.4.0 · 2026-12-12
+
+### A private journal
+
+- Added a local passphrase vault that encrypts journal text with Web Crypto AES-GCM and PBKDF2. Existing pages migrate in one transaction; a sealed backup can be restored with its passphrase. There is no passphrase recovery.
+- Added manual and inactivity locking, a quieter entry ritual, visible privacy choices, and a separate Vault room for pages kept out of everyday search, archive, links, insights, and publishing.
+- Added optional mood marks to writing and the seed data, with vault state and mood included in the database migration.
+
+### Memory and reflection
+
+- Reworked the Archive into a searchable timeline with calendar and anniversary views, a mood-colored memory river, and monthly writing cadence.
+- Added private Insights with mood terrain, mood and monthly charts, writing rhythms, tag patterns, streaks without guilt, and an aggregate-only SVG year keepsake.
+- Added reduced-motion and low-end rendering behavior, a skip-friendly loading ritual tied to real readiness, and responsive journal interaction details.
+- Improved route-level chart loading, offline precaching, browser coverage, setup and backup guidance, and mobile touch targets.
+
+### Release checks
+
+- Lint, unit tests (13 tests), production build, and end-to-end checks pass locally.
+- Playwright: 6 passed and 2 mobile-project skips. Desktop and mobile screenshots are saved in artifacts/final.
+
 ## 1.3.0 · 2026-12-11
 
 ### Spatial scene and motion
