@@ -94,12 +94,8 @@ const JournalVolumeMesh: React.FC<{
         onPointerOver={(e) => {
           e.stopPropagation();
           setHovered(true);
-          document.body.style.cursor = 'pointer';
         }}
-        onPointerOut={() => {
-          setHovered(false);
-          document.body.style.cursor = 'auto';
-        }}
+        onPointerOut={() => setHovered(false)}
       >
         <boxGeometry args={[0.56, height, 0.14]} />
         <meshStandardMaterial
@@ -190,8 +186,10 @@ export const ObservatoryScene: React.FC<ObservatorySceneProps> = ({
   return (
     <Canvas
       dpr={[1, 1.5]}
+      frameloop={reducedMotion ? 'demand' : 'always'}
       camera={{ position: [0, 3.6, 7.2], fov: 46 }}
       gl={{ antialias: true, powerPreference: 'default' }}
+      className="spatial-canvas"
     >
       <color attach="background" args={[bgColor]} />
       <ambientLight intensity={theme === 'dark' ? 0.78 : 0.98} />
@@ -235,12 +233,6 @@ export const ObservatoryScene: React.FC<ObservatorySceneProps> = ({
                 route: node.route,
               });
             }}
-            onPointerOver={() => {
-              document.body.style.cursor = 'pointer';
-            }}
-            onPointerOut={() => {
-              document.body.style.cursor = 'auto';
-            }}
           >
             {node.kind === 'doc' ? <boxGeometry args={[0.18, 0.24, 0.04]} /> : <icosahedronGeometry args={[0.15, 0]} />}
             <meshStandardMaterial color={node.color} roughness={0.72} metalness={0.04} />
@@ -261,8 +253,11 @@ export const ObservatoryScene: React.FC<ObservatorySceneProps> = ({
       <OrbitControls
         enablePan={false}
         enableZoom={false}
-        autoRotate={!reducedMotion}
-        autoRotateSpeed={0.14}
+        autoRotate={false}
+        minPolarAngle={1.18}
+        maxPolarAngle={1.98}
+        enableDamping={!reducedMotion}
+        dampingFactor={0.08}
       />
     </Canvas>
   );

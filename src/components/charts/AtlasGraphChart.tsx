@@ -33,6 +33,19 @@ const CATEGORY_INDEX: Record<AtlasNodeItem['type'], number> = {
   project: 2,
 };
 
+function escapeTooltipText(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return entities[character];
+  });
+}
+
 export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
   nodes,
   edges,
@@ -43,16 +56,29 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
+  const onSelectNodeRef = useRef(onSelectNode);
+  onSelectNodeRef.current = onSelectNode;
 
   useEffect(() => {
     if (!containerRef.current) return;
     const chart = echarts.init(containerRef.current);
     chartRef.current = chart;
 
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => chart.resize())
+      : null;
+    resizeObserver?.observe(containerRef.current);
     const handleResize = () => chart.resize();
-    window.addEventListener('resize', handleResize);
+    if (!resizeObserver) window.addEventListener('resize', handleResize);
+    chart.on('click', (params) => {
+      if (params.dataType !== 'node' || !params.data) return;
+      const id = (params.data as { id?: unknown }).id;
+      if (typeof id === 'string') onSelectNodeRef.current(id);
+    });
+
     return () => {
-      window.removeEventListener('resize', handleResize);
+      resizeObserver?.disconnect();
+      if (!resizeObserver) window.removeEventListener('resize', handleResize);
       chart.dispose();
       chartRef.current = null;
     };
@@ -68,6 +94,11 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
 
     const option: echarts.EChartsOption = {
       backgroundColor: 'transparent',
+      aria: {
+        enabled: true,
+        description: `An interactive knowledge graph with ${nodes.length} items and ${edges.length} connections. Use the index list to browse items with the keyboard.`,
+        decal: { show: true },
+      },
       tooltip: {
         trigger: 'item',
         backgroundColor: isDark ? '#1b241e' : '#fbfaf5',
@@ -76,10 +107,10 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
         formatter: (params: unknown) => {
           const p = params as { dataType?: string; data?: { name?: string; subtitle?: string; labelText?: string } };
           if (p.dataType === 'edge') {
-            return `<span>${p.data?.labelText || 'connected'}</span>`;
+            return `<span>${escapeTooltipText(p.data?.labelText || 'connected')}</span>`;
           }
-          return `<strong>${p.data?.name ?? ''}</strong><br/><span style="opacity:0.75;font-size:11px">${
-            p.data?.subtitle ?? ''
+          return `<strong>${escapeTooltipText(p.data?.name ?? '')}</strong><br/><span style="opacity:0.75;font-size:11px">${
+            escapeTooltipText(p.data?.subtitle ?? '')
           }</span>`;
         },
       },
@@ -112,18 +143,15 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
             layoutAnimation: !reducedMotion,
           },
           data: nodes.map((n) => {
-            const isSel = selectedNodeId === n.id;
             return {
               id: n.id,
               name: n.title,
               subtitle: n.subtitle,
               category: CATEGORY_INDEX[n.type],
-              symbolSize: Math.min(36, 17 + n.degree * 4 + (isSel ? 5 : 0)),
+              symbolSize: Math.min(36, 17 + n.degree * 4),
               itemStyle: {
-                borderColor: isSel ? '#d5a48a' : isDark ? '#101512' : '#f7f5ee',
-                borderWidth: isSel ? 2.5 : 1.5,
-                shadowBlur: isSel ? 10 : 0,
-                shadowColor: isSel ? 'rgba(213,164,138,0.48)' : 'transparent',
+                borderColor: isDark ? '#101512' : '#f7f5ee',
+                borderWidth: 1.5,
               },
               label: {
                 show: true,
@@ -149,14 +177,16 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
       ],
     };
 
-    chart.setOption(option, true);
-    chart.off('click');
-    chart.on('click', (params) => {
-      if (params.dataType === 'node' && params.data && typeof (params.data as { id?: string }).id === 'string') {
-        onSelectNode((params.data as { id: string }).id);
-      }
-    });
-  }, [nodes, edges, selectedNodeId, theme, reducedMotion, onSelectNode]);
+    chart.setOption(option, { notMerge: true, lazyUpdate: true });
+  }, [nodes, edges, theme, reducedMotion]);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    chart.dispatchAction({ type: 'downplay', seriesIndex: 0 });
+    const dataIndex = nodes.findIndex((node) => node.id === selectedNodeId);
+    if (dataIndex >= 0) chart.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex });
+  }, [nodes, selectedNodeId]);
 
   return (
     <div

@@ -155,6 +155,7 @@ export const ArchivePage: React.FC = () => {
               key={id}
               type="button"
               onClick={() => setViewMode(id)}
+              aria-pressed={viewMode === id}
               className={`px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer ${
                 viewMode === id
                   ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)] font-medium'
@@ -208,9 +209,6 @@ export const ArchivePage: React.FC = () => {
         <div className="space-y-8">
           {entries.length > 0 && (
             <Card className="p-4 sm:p-5 folio-frame">
-              <div className="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                Archival Writing Cadence (Entries by Month)
-              </div>
               <Suspense fallback={<div className="h-44" />}>
                 <LazyArchiveCadenceChart entries={entries} theme={settings.theme} reducedMotion={reducedMotion} />
               </Suspense>

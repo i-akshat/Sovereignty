@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.3.0 · 2026-12-11
+
+### Spatial scene and motion
+
+- Replaced the noisy scene backdrop with a slow, pointer-responsive, multi-stop shader gradient that keeps the journal desk legible and grounded.
+- Rebuilt the orbiting journals as layered cloth covers and paper blocks, with an embossed detail and a calmer hover response.
+- Added bounded, damped scene rotation and demand rendering when reduced motion is enabled. The scene no longer changes the page-wide cursor.
+- Kept Lenis and GSAP ScrollTrigger in sync across route changes, with an immediate route reset and a post-render trigger refresh.
+
+### Archive and Atlas
+
+- The Archive now plots twelve consecutive months, including quiet months, and can switch between page and word counts. The range follows the latest writing period when the archive is older than a year.
+- Atlas selection now highlights a node without recreating the force graph, so manual node placement remains in place.
+- Escaped user-authored graph text in chart tooltips, added chart descriptions, and made empty Atlas searches recoverable with one action.
+
+### Release checks
+
+- `npm run build` succeeds, including TypeScript and the Vite production bundle.
+- Local test suites were not run separately. GitHub Actions runs the unit and integration tests before deployment and package publication.
+
 ## 1.2.1 · 2026-12-11
 
 - Corrected the 3D scene's radial glow so its center light renders consistently.

@@ -39,7 +39,7 @@ npm run build        # Production bundle in dist/
 
 ## Release and deployment
 
-The current package version is **1.2.1**. GitHub Pages and Netlify deployment settings are included. `.github/workflows/package.yml` builds the npm package and container image when a version tag is published.
+The current package version is **1.3.0**. GitHub Pages and Netlify deployment settings are included. `.github/workflows/package.yml` builds the npm package and container image when a version tag is published.
 
 - GitHub Pages: <https://i-akshat.github.io/Sovereignty/>
 - Container image: `ghcr.io/i-akshat/sovereignty`

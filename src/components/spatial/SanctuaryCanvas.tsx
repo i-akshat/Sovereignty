@@ -24,8 +24,8 @@ interface SanctuaryCanvasProps {
 }
 
 /**
- * Custom GLSL atmospheric shader backdrop (no external assets required).
- * Renders flowing nocturnal obsidian-and-bronze celestial currents.
+ * Custom, multi-stop GLSL gradient inspired by ShaderGradient.
+ * Slow color fields keep the desk dimensional without turning it into a starfield.
  */
 const ShaderAtmosphere: React.FC<{ theme: 'dark' | 'light'; reducedMotion: boolean }> = ({
   theme,
@@ -65,44 +65,22 @@ const ShaderAtmosphere: React.FC<{ theme: 'dark' | 'light'; reducedMotion: boole
     uniform vec2 uMouse;
     varying vec2 vUv;
 
-    float hash(vec2 p) {
-      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-    }
-
-    float noise(vec2 p) {
-      vec2 i = floor(p);
-      vec2 f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      float a = hash(i);
-      float b = hash(i + vec2(1.0, 0.0));
-      float c = hash(i + vec2(0.0, 1.0));
-      float d = hash(i + vec2(1.0, 1.0));
-      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-    }
-
     void main() {
       vec2 uv = vUv;
-      vec2 centered = uv - 0.5 + uMouse * 0.04;
-      float dist = length(centered);
+      vec2 centered = uv - 0.5;
+      vec2 pointerShift = uMouse * 0.035;
+      float drift = sin((uv.x * 2.1 + uv.y * 1.3 + uTime * 0.035) * 6.283) * 0.018;
+      float warmWash = 1.0 - smoothstep(0.04, 0.88, length(uv - vec2(0.72, 0.28) - pointerShift + vec2(drift, 0.0)));
+      float mossWash = 1.0 - smoothstep(0.04, 0.9, length(uv - vec2(0.16, 0.78) + pointerShift * 0.6));
+      float centerLight = 1.0 - smoothstep(0.05, 0.8, length(centered + pointerShift * 0.35));
 
-      float n1 = noise(uv * 3.2 + vec2(uTime * 0.05, -uTime * 0.03));
-      float n2 = noise(uv * 6.5 - vec2(uTime * 0.04, uTime * 0.02));
-      float nebula = n1 * 0.65 + n2 * 0.35;
+      vec3 darkColor = mix(vec3(0.065, 0.079, 0.067), vec3(0.12, 0.15, 0.115), mossWash * 0.42);
+      darkColor = mix(darkColor, vec3(0.25, 0.17, 0.12), warmWash * 0.34);
+      darkColor = mix(darkColor, vec3(0.17, 0.15, 0.11), centerLight * 0.22);
 
-      vec3 darkVoid = vec3(0.085, 0.105, 0.082);
-      vec3 darkBronze = vec3(0.27, 0.21, 0.16);
-      vec3 darkSlate = vec3(0.13, 0.16, 0.12);
-
-      vec3 lightParchment = vec3(0.88, 0.87, 0.80);
-      vec3 lightGold = vec3(0.60, 0.43, 0.33);
-      vec3 lightSlate = vec3(0.75, 0.78, 0.71);
-
-      float glow = (1.0 - smoothstep(0.05, 0.8, dist)) * (0.45 + nebula * 0.5);
-      vec3 darkColor = mix(darkVoid, darkSlate, nebula * 0.28);
-      darkColor = mix(darkColor, darkBronze, glow * 0.32);
-
-      vec3 lightColor = mix(lightParchment, lightSlate, nebula * 0.2);
-      lightColor = mix(lightColor, lightGold, glow * 0.14);
+      vec3 lightColor = mix(vec3(0.87, 0.85, 0.78), vec3(0.73, 0.76, 0.68), mossWash * 0.34);
+      lightColor = mix(lightColor, vec3(0.65, 0.46, 0.34), warmWash * 0.18);
+      lightColor = mix(lightColor, vec3(0.9, 0.87, 0.79), centerLight * 0.08);
 
       vec3 finalColor = mix(lightColor, darkColor, uDark);
       gl_FragColor = vec4(finalColor, 1.0);
@@ -205,42 +183,52 @@ const OrbitingVolume: React.FC<{
   const angleToCenter = Math.atan2(position[0], position[2]);
 
   return (
-    <group position={position} rotation={[0, angleToCenter, 0]}>
+    <group
+      position={position}
+      rotation={[0, angleToCenter, 0]}
+      scale={hovered ? 1.06 : 1}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect({
+          kind: 'journal',
+          id: journal.id,
+          title: journal.name,
+          subtitle: `Journal Volume · ${count} ${count === 1 ? 'entry' : 'entries'}`,
+          route: `/journal/${journal.id}`,
+        });
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setHovered(true);
+      }}
+      onPointerOut={() => setHovered(false)}
+    >
+      {/* Paper block, bound between two cloth covers. */}
       <mesh
-        scale={hovered ? 1.08 : 1}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect({
-            kind: 'journal',
-            id: journal.id,
-            title: journal.name,
-            subtitle: `Journal Volume · ${count} ${count === 1 ? 'entry' : 'entries'}`,
-            route: `/journal/${journal.id}`,
-          });
-        }}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setHovered(true);
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          setHovered(false);
-          document.body.style.cursor = 'auto';
-        }}
+        position={[0.005, 0, 0]}
       >
-        <boxGeometry args={[0.52, height, 0.14]} />
+        <boxGeometry args={[0.49, height - 0.035, 0.13]} />
         <meshStandardMaterial
-          color={journal.accentColor || '#BD8B6E'}
-          roughness={0.42}
-          metalness={0.08}
-          emissive={journal.accentColor || '#bd8b6e'}
-          emissiveIntensity={hovered ? 0.2 : 0.09}
+          color="#e6dcc9"
+          roughness={0.88}
+          metalness={0.01}
         />
       </mesh>
-      {/* A narrow cloth spine */}
+      <mesh position={[0, 0, 0.078]}>
+        <boxGeometry args={[0.56, height, 0.035]} />
+        <meshStandardMaterial color={journal.accentColor || '#59644e'} roughness={0.76} metalness={0.02} />
+      </mesh>
+      <mesh position={[0, 0, -0.078]}>
+        <boxGeometry args={[0.56, height, 0.035]} />
+        <meshStandardMaterial color={journal.accentColor || '#59644e'} roughness={0.79} metalness={0.01} />
+      </mesh>
       <mesh position={[-0.24, 0, 0]}>
         <boxGeometry args={[0.04, height * 0.96, 0.15]} />
-        <meshStandardMaterial color="#d2b5a1" metalness={0.04} roughness={0.8} />
+        <meshStandardMaterial color={journal.accentColor || '#59644e'} metalness={0.03} roughness={0.68} />
+      </mesh>
+      <mesh position={[0, height * 0.08, 0.1]}>
+        <torusGeometry args={[0.09, 0.006, 8, 28]} />
+        <meshStandardMaterial color="#d2ae86" metalness={0.22} roughness={0.54} />
       </mesh>
       {hovered && (
         <Html distanceFactor={9} position={[0, height / 2 + 0.36, 0]} center>
@@ -323,8 +311,10 @@ export const SanctuaryCanvas: React.FC<SanctuaryCanvasProps> = ({
   return (
     <Canvas
       dpr={[1, 1.35]}
+      frameloop={reducedMotion ? 'demand' : 'always'}
       camera={{ position: [0, 2.35, 7.2], fov: 44 }}
       gl={{ antialias: true, powerPreference: 'default' }}
+      className="spatial-canvas"
     >
       <ShaderAtmosphere theme={theme} reducedMotion={reducedMotion} />
 
@@ -384,12 +374,6 @@ export const SanctuaryCanvas: React.FC<SanctuaryCanvasProps> = ({
                 route: node.route,
               });
             }}
-            onPointerOver={() => {
-              document.body.style.cursor = 'pointer';
-            }}
-            onPointerOut={() => {
-              document.body.style.cursor = 'auto';
-            }}
           >
             {node.kind === 'doc' ? <boxGeometry args={[0.18, 0.24, 0.04]} /> : <icosahedronGeometry args={[0.13, 0]} />}
             <meshStandardMaterial color={node.color} roughness={0.72} metalness={0.04} />
@@ -412,6 +396,11 @@ export const SanctuaryCanvas: React.FC<SanctuaryCanvasProps> = ({
           enablePan={false}
           enableZoom={false}
           autoRotate={false}
+          target={[0, -0.35, 0]}
+          minPolarAngle={1.18}
+          maxPolarAngle={1.98}
+          enableDamping={!reducedMotion}
+          dampingFactor={0.08}
         />
       )}
     </Canvas>

@@ -6,6 +6,7 @@ import {
   GitBranch,
   List,
   Network,
+  RotateCcw,
   Search,
 } from 'lucide-react';
 import { addKnowledgeLink, db } from '../db/database';
@@ -162,6 +163,7 @@ export const AtlasPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setViewMode('graph')}
+              aria-pressed={viewMode === 'graph'}
               className={`px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'graph'
                   ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)] font-medium'
@@ -174,6 +176,7 @@ export const AtlasPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setViewMode('list')}
+              aria-pressed={viewMode === 'list'}
               className={`px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'list'
                   ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)] font-medium'
@@ -214,6 +217,7 @@ export const AtlasPage: React.FC = () => {
               key={id}
               type="button"
               onClick={() => setTypeFilter(id)}
+              aria-pressed={typeFilter === id}
               className={`px-3 py-1.5 rounded-full text-xs cursor-pointer ${
                 typeFilter === id
                   ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-medium'
@@ -231,6 +235,20 @@ export const AtlasPage: React.FC = () => {
           icon={<Network className="w-5 h-5" />}
           title="No nodes match this filter"
           description="Create journal entries, library notes, or projects—or clear your current search filter."
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setSearchQuery('');
+                setTypeFilter('all');
+                setSelectedNodeId(null);
+              }}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Clear filters
+            </Button>
+          }
         />
       ) : viewMode === 'graph' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

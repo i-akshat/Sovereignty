@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import type { JournalEntry } from '../../types/sovereignty';
 
@@ -8,78 +8,173 @@ interface ArchiveCadenceChartProps {
   reducedMotion: boolean;
 }
 
-export const ArchiveCadenceChart: React.FC<ArchiveCadenceChartProps> = ({ entries, theme, reducedMotion }) => {
-  const ref = useRef<HTMLDivElement>(null);
+type WritingMeasure = 'entries' | 'words';
 
-  const monthlyStats = useMemo(() => {
-    const counts = new Map<string, { entries: number; words: number }>();
-    for (const e of entries) {
-      const ym = e.entryDate.slice(0, 7);
-      const curr = counts.get(ym) ?? { entries: 0, words: 0 };
-      curr.entries += 1;
-      curr.words += e.wordCount || 0;
-      counts.set(ym, curr);
+export const ArchiveCadenceChart: React.FC<ArchiveCadenceChartProps> = ({
+  entries,
+  theme,
+  reducedMotion,
+}) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<echarts.ECharts | null>(null);
+  const [measure, setMeasure] = useState<WritingMeasure>('entries');
+
+  const months = useMemo(() => {
+    const totals = new Map<string, { entries: number; words: number }>();
+    for (const entry of entries) {
+      const key = entry.entryDate.slice(0, 7);
+      const total = totals.get(key) ?? { entries: 0, words: 0 };
+      total.entries += 1;
+      total.words += entry.wordCount || 0;
+      totals.set(key, total);
     }
-    return Array.from(counts.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-12);
+
+    const now = new Date();
+    const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const newestDate = entries.reduce(
+      (latest, entry) => entry.entryDate > latest ? entry.entryDate : latest,
+      entries[0]?.entryDate ?? '',
+    );
+    const newestMonthDate = newestDate ? new Date(`${newestDate}T12:00:00`) : currentMonth;
+    const activityEnd = new Date(
+      newestMonthDate.getFullYear(),
+      newestMonthDate.getMonth(),
+      1,
+    );
+    if (activityEnd > currentMonth) activityEnd.setTime(currentMonth.getTime());
+    return Array.from({ length: 12 }, (_, index) => {
+      const date = new Date(activityEnd.getFullYear(), activityEnd.getMonth() - 11 + index, 1);
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      return {
+        key,
+        label: date.toLocaleDateString(undefined, { month: 'short' }),
+        detail: date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+        entries: totals.get(key)?.entries ?? 0,
+        words: totals.get(key)?.words ?? 0,
+      };
+    });
   }, [entries]);
 
   useEffect(() => {
-    if (!ref.current || monthlyStats.length === 0) return;
-    const chart = echarts.init(ref.current);
+    const element = containerRef.current;
+    if (!element) return;
+
+    const chart = echarts.init(element, undefined, { renderer: 'canvas' });
+    chartRef.current = chart;
+    const resizeChart = () => chart.resize();
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(resizeChart)
+      : null;
+    resizeObserver?.observe(element);
+    if (!resizeObserver) window.addEventListener('resize', resizeChart);
+
+    return () => {
+      resizeObserver?.disconnect();
+      if (!resizeObserver) window.removeEventListener('resize', resizeChart);
+      chart.dispose();
+      chartRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+
     const isDark = theme === 'dark';
     const textColor = isDark ? '#b8beb4' : '#5d655d';
     const splitLine = isDark ? 'rgba(224,231,218,0.11)' : 'rgba(37,42,37,0.09)';
+    const values = months.map((month) => month[measure]);
+    const total = values.reduce((sum, value) => sum + value, 0);
+    const unit = measure === 'entries' ? 'pages' : 'words';
 
-    chart.setOption({
+    const option: echarts.EChartsOption = {
       backgroundColor: 'transparent',
       animation: !reducedMotion,
       animationDurationUpdate: reducedMotion ? 0 : 320,
+      aria: {
+        enabled: true,
+        description: `A bar chart showing ${unit} written each month over the last 12 months. ${total.toLocaleString()} ${unit} in total.`,
+        decal: { show: true },
+      },
       tooltip: {
         trigger: 'axis',
+        axisPointer: { type: 'shadow' },
         backgroundColor: isDark ? '#1b241e' : '#fbfaf5',
         borderColor: isDark ? 'rgba(189,139,110,0.38)' : 'rgba(153,94,73,0.35)',
         textStyle: { color: isDark ? '#efeee6' : '#252a25', fontSize: 12 },
+        formatter: (params: unknown) => {
+          const point = Array.isArray(params) ? params[0] as { dataIndex?: number; value?: number } : null;
+          const month = point?.dataIndex === undefined ? undefined : months[point.dataIndex];
+          const value = point?.value ?? 0;
+          return month ? `${month.detail}<br/><strong>${Number(value).toLocaleString()} ${unit}</strong>` : '';
+        },
       },
-      grid: { left: 40, right: 20, top: 24, bottom: 28 },
+      grid: { left: 46, right: 14, top: 14, bottom: 30, containLabel: true },
       xAxis: {
         type: 'category',
-        data: monthlyStats.map(([ym]) => ym),
-        axisLabel: { color: textColor, fontSize: 11 },
+        data: months.map((month) => month.label),
+        boundaryGap: true,
+        axisLabel: { color: textColor, fontSize: 10, interval: 0 },
         axisLine: { lineStyle: { color: splitLine } },
+        axisTick: { show: false },
       },
       yAxis: {
         type: 'value',
+        name: measure === 'entries' ? 'Pages' : 'Words',
+        nameTextStyle: { color: textColor, fontSize: 10, padding: [0, 0, 8, 0] },
         minInterval: 1,
-        axisLabel: { color: textColor, fontSize: 11 },
-        splitLine: { lineStyle: { color: splitLine } },
+        axisLabel: { color: textColor, fontSize: 10 },
+        axisLine: { show: false },
+        splitLine: { lineStyle: { color: splitLine, type: 'dashed' } },
       },
       series: [
         {
-          name: 'Entries Written',
+          name: measure === 'entries' ? 'Pages written' : 'Words written',
           type: 'bar',
-          barMaxWidth: 28,
-          itemStyle: {
-            color: '#bd8b6e',
-            borderRadius: [3, 3, 0, 0],
-          },
-          data: monthlyStats.map(([, val]) => val.entries),
+          barMaxWidth: 30,
+          showBackground: true,
+          backgroundStyle: { color: isDark ? 'rgba(224,231,218,0.035)' : 'rgba(37,42,37,0.035)', borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: '#bd8b6e', borderRadius: [3, 3, 0, 0] },
+          emphasis: { itemStyle: { color: '#d5a48a' } },
+          data: values,
         },
       ],
-    });
-
-    const onResize = () => chart.resize();
-    window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      chart.dispose();
     };
-  }, [monthlyStats, theme, reducedMotion]);
 
-  if (monthlyStats.length === 0) return null;
+    chart.setOption(option, { notMerge: true, lazyUpdate: true });
+  }, [months, measure, theme, reducedMotion]);
 
-  return <div ref={ref} role="img" className="w-full h-44" aria-label="Entries per month chart" />;
+  if (!entries.length) return null;
+
+  return (
+    <div className="archive-cadence">
+      <div className="archive-cadence-heading">
+        <div>
+          <span className="home-kicker">YOUR WRITING, OVER TIME</span>
+          <h3 className="archive-cadence-title">A year in pages</h3>
+          <span className="archive-cadence-period">{months[0]?.detail} — {months[11]?.detail}</span>
+        </div>
+        <div className="archive-cadence-switch" role="group" aria-label="Writing measure">
+          {(['entries', 'words'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={measure === option}
+              onClick={() => setMeasure(option)}
+            >
+              {option === 'entries' ? 'Pages' : 'Words'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div
+        ref={containerRef}
+        role="img"
+        aria-label={`Monthly writing activity for the last 12 months, measured in ${measure}.`}
+        className="w-full h-48"
+      />
+    </div>
+  );
 };
 
 export default ArchiveCadenceChart;

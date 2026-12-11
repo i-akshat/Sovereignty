@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import Lenis from 'lenis';
 import gsap from 'gsap';
@@ -63,6 +63,7 @@ export const AppShell: React.FC = () => {
   } = useUniverse();
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const lenisRef = useRef<Lenis | null>(null);
   const reducedMotion = useReducedMotion(settings.reducedMotion);
   const location = useLocation();
 
@@ -74,6 +75,7 @@ export const AppShell: React.FC = () => {
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
     });
+    lenisRef.current = lenis;
 
     lenis.on('scroll', ScrollTrigger.update);
     const tick = (time: number) => {
@@ -85,13 +87,24 @@ export const AppShell: React.FC = () => {
     return () => {
       gsap.ticker.remove(tick);
       lenis.destroy();
+      if (lenisRef.current === lenis) lenisRef.current = null;
       gsap.ticker.lagSmoothing(500, 33);
     };
   }, [reducedMotion]);
 
   // Scroll to top cleanly on route change
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    if (typeof window.requestAnimationFrame !== 'function') {
+      ScrollTrigger.refresh();
+      return;
+    }
+    const refreshFrame = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => window.cancelAnimationFrame(refreshFrame);
   }, [location.pathname]);
 
   return (
