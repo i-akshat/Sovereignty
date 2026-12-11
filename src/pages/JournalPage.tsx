@@ -54,12 +54,12 @@ import { ConnectedKnowledgePanel } from '../components/knowledge/LinkManagerModa
 import { formatBytes } from '../utils/attachments';
 
 const COVER_OPTIONS: Array<{ id: JournalCoverStyle; label: string; color: string }> = [
-  { id: 'obsidian-linen', label: 'Obsidian Linen', color: '#C8A263' },
-  { id: 'parchment-gold', label: 'Parchment & Gold', color: '#8F6831' },
-  { id: 'botanical-folio', label: 'Botanical Folio', color: '#7DA689' },
-  { id: 'midnight-atlas', label: 'Midnight Atlas', color: '#7899B2' },
-  { id: 'terracotta-seal', label: 'Terracotta Seal', color: '#C87B64' },
-  { id: 'slate-observatory', label: 'Slate Observatory', color: '#B18EB7' },
+  { id: 'obsidian-linen', label: 'Forest Linen', color: '#BD8B6E' },
+  { id: 'parchment-gold', label: 'Parchment', color: '#995E49' },
+  { id: 'botanical-folio', label: 'Botanical', color: '#91A582' },
+  { id: 'midnight-atlas', label: 'Slate Blue', color: '#84A1B1' },
+  { id: 'terracotta-seal', label: 'Terracotta', color: '#C47F69' },
+  { id: 'slate-observatory', label: 'Plum', color: '#AE91AD' },
 ];
 
 export const JournalPage: React.FC = () => {
@@ -90,7 +90,7 @@ export const JournalPage: React.FC = () => {
   const [jDesc, setJDesc] = useState('');
   const [jCover, setJCover] = useState<JournalCoverStyle>('obsidian-linen');
   const [jIcon, setJIcon] = useState('feather');
-  const [jColor, setJColor] = useState('#C8A263');
+  const [jColor, setJColor] = useState('#BD8B6E');
 
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
   const [deleteJournalTarget, setDeleteJournalTarget] = useState<Journal | null>(null);
@@ -241,7 +241,7 @@ export const JournalPage: React.FC = () => {
     setJDesc('');
     setJCover('obsidian-linen');
     setJIcon('feather');
-    setJColor('#C8A263');
+    setJColor('#BD8B6E');
     setJournalModalOpen(true);
   };
 

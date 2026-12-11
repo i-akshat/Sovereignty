@@ -12,6 +12,7 @@ import { addKnowledgeLink, db } from '../db/database';
 import { useUniverse } from '../context/UniverseContext';
 import { Badge, Button, Card, EmptyState, Modal } from '../components/ui/Primitives';
 import type { AtlasNodeItem } from '../components/charts/AtlasGraphChart';
+import { useReducedMotion } from '../utils/useReducedMotion';
 
 const LazyAtlasGraphChart = React.lazy(
   () => import('../components/charts/AtlasGraphChart'),
@@ -20,6 +21,7 @@ const LazyAtlasGraphChart = React.lazy(
 export const AtlasPage: React.FC = () => {
   const navigate = useNavigate();
   const { settings, notify } = useUniverse();
+  const reducedMotion = useReducedMotion(settings.reducedMotion);
 
   const entries = useLiveQuery(() => db.entries.toArray(), []) ?? [];
   const docs = useLiveQuery(() => db.docs.toArray(), []) ?? [];
@@ -245,13 +247,13 @@ export const AtlasPage: React.FC = () => {
                 edges={visibleEdges}
                 selectedNodeId={selectedNodeId}
                 theme={settings.theme}
-                reducedMotion={settings.reducedMotion}
+                reducedMotion={reducedMotion}
                 onSelectNode={setSelectedNodeId}
               />
             </Suspense>
             <div className="px-4 py-2 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] flex flex-wrap justify-between gap-2">
               <span>{nodes.length} nodes · {visibleEdges.length} connections</span>
-              <span>Drag nodes to rearrange · Scroll to zoom · Click to inspect</span>
+              <span>Move nodes to rearrange · Scroll to zoom · Select to open</span>
             </div>
           </div>
 

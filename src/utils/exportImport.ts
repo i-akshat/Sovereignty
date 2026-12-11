@@ -233,11 +233,11 @@ export function generateStaticPublicationHtml(options: {
     header { border-bottom: 1px solid rgba(242,236,225,0.12); padding-bottom: 2rem; margin-bottom: 3rem; }
     h1 { font-weight: 500; font-size: 2.3rem; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
     .desc { color: #B4AB9C; font-family: system-ui, sans-serif; font-size: 0.98rem; margin: 0; }
-    .notice { font-family: system-ui, sans-serif; font-size: 0.8rem; color: #C8A263; margin-top: 1rem; }
+    .notice { font-family: system-ui, sans-serif; font-size: 0.8rem; color: #bd8b6e; margin-top: 1rem; }
     .piece { padding: 2rem 0; border-bottom: 1px solid rgba(242,236,225,0.08); }
     .meta { font-family: system-ui, sans-serif; font-size: 0.78rem; color: #8A8275; text-transform: uppercase; letter-spacing: 0.08em; display: flex; gap: 0.5rem; flex-wrap: wrap; }
     .piece h2 { font-size: 1.65rem; font-weight: 500; margin: 0.5rem 0 1.25rem; }
-    .prose blockquote { border-left: 2px solid #C8A263; padding-left: 1rem; color: #B4AB9C; font-style: italic; margin: 1.25rem 0; }
+    .prose blockquote { border-left: 2px solid #bd8b6e; padding-left: 1rem; color: #b8beb4; font-style: italic; margin: 1.25rem 0; }
     .prose pre { background: #0B0B0E; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; }
     footer { margin-top: 3.5rem; font-family: system-ui, sans-serif; font-size: 0.8rem; color: #7D766B; }
   </style>

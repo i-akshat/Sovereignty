@@ -23,6 +23,7 @@ import { useUniverse } from '../../context/UniverseContext';
 import { SearchModal } from './SearchModal';
 import { QuickCaptureModal } from './QuickCaptureModal';
 import { CinematicLoader } from './CinematicLoader';
+import { useReducedMotion } from '../../utils/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -62,11 +63,12 @@ export const AppShell: React.FC = () => {
   } = useUniverse();
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const reducedMotion = useReducedMotion(settings.reducedMotion);
   const location = useLocation();
 
   // Lenis smooth scroll synced with GSAP ScrollTrigger (respects reducedMotion)
   useEffect(() => {
-    if (settings.reducedMotion || typeof ResizeObserver === 'undefined') return;
+    if (reducedMotion || typeof ResizeObserver === 'undefined') return;
     const lenis = new Lenis({
       duration: 1.05,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -83,8 +85,9 @@ export const AppShell: React.FC = () => {
     return () => {
       gsap.ticker.remove(tick);
       lenis.destroy();
+      gsap.ticker.lagSmoothing(500, 33);
     };
-  }, [settings.reducedMotion]);
+  }, [reducedMotion]);
 
   // Scroll to top cleanly on route change
   useEffect(() => {
@@ -96,7 +99,7 @@ export const AppShell: React.FC = () => {
       {introOpen && (
         <CinematicLoader
           ready={ready}
-          reducedMotion={settings.reducedMotion}
+          reducedMotion={reducedMotion}
           introSeen={settings.introSeen}
           forceReplay={introForceReplay}
           onComplete={completeIntro}
@@ -104,24 +107,20 @@ export const AppShell: React.FC = () => {
       )}
 
       {/* Desktop & Tablet Architectural Top Navigation */}
-      <header className="hidden md:flex sticky top-0 z-30 h-16 items-center justify-between gap-4 px-5 lg:px-8 bg-[var(--bg-glass)] backdrop-blur-md border-b border-[var(--border-subtle)]">
+      <header className="app-shell-header hidden md:flex sticky top-0 z-30 h-16 items-center justify-between gap-4 px-5 lg:px-8 bg-[var(--bg-glass)] backdrop-blur-md border-b border-[var(--border-subtle)]">
         {/* Crest / Home */}
         <div className="flex items-center gap-5 min-w-0">
           <NavLink
             to="/"
             end
             className="flex items-center gap-2.5 group shrink-0"
-            title="Home Sanctuary"
+            title="Sovereignty home"
           >
-            <span className="w-7 h-7 rounded-full border border-[var(--accent)]/50 bg-[var(--accent-soft)] flex items-center justify-center text-[var(--accent-strong)]">
-              <Compass className="w-3.5 h-3.5" />
-            </span>
-            <span className="font-display text-lg font-semibold uppercase tracking-[0.22em] text-[var(--text-primary)] group-hover:text-[var(--accent-strong)] transition-colors">
-              SOVEREIGNTY
-            </span>
+            <span className="shell-monogram">S</span>
+            <span className="shell-wordmark">Sovereignty <small>PRIVATE JOURNAL</small></span>
           </NavLink>
 
-          {/* Roman-numeral Five Worlds Navigation */}
+          {/* Primary workspace navigation */}
           <nav aria-label="Primary universe navigation" className="flex items-center gap-1">
             {WORLDS_NAV.map((item) => (
               <NavLink
@@ -165,7 +164,7 @@ export const AppShell: React.FC = () => {
           </nav>
 
           {/* Compact tablet icons for secondary routes */}
-          <div className="flex lg:hidden items-center gap-1">
+          <div className="header-secondary-compact flex lg:hidden items-center gap-1">
             {SECONDARY_NAV.map((item) => (
               <NavLink
                 key={item.to}
@@ -212,7 +211,7 @@ export const AppShell: React.FC = () => {
             type="button"
             onClick={() => setQuickCaptureOpen(true)}
             aria-label="Quick capture"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-contrast)] hover:bg-[var(--accent-strong)] text-xs font-semibold transition-colors cursor-pointer"
+            className="header-capture-desktop flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-contrast)] hover:bg-[var(--accent-strong)] text-xs font-semibold transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Quick Capture</span>
@@ -221,7 +220,7 @@ export const AppShell: React.FC = () => {
       </header>
 
       {/* Mobile Top Header */}
-      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-4 h-14 bg-[var(--bg-glass)] backdrop-blur-md border-b border-[var(--border-subtle)]">
+      <header className="app-shell-header md:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-4 h-14 bg-[var(--bg-glass)] backdrop-blur-md border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
@@ -231,8 +230,8 @@ export const AppShell: React.FC = () => {
           >
             <Menu className="w-5 h-5" />
           </button>
-          <NavLink to="/" end className="font-display text-base font-semibold tracking-[0.18em] truncate">
-            SOVEREIGNTY
+          <NavLink to="/" end className="shell-wordmark shell-wordmark-mobile">
+            Sovereignty
           </NavLink>
         </div>
 
@@ -298,7 +297,7 @@ export const AppShell: React.FC = () => {
               className="w-full flex flex-col items-center justify-center py-2 min-h-[54px] text-[11px] gap-1 text-[var(--text-secondary)] cursor-pointer"
             >
               <Compass className="w-4 h-4" />
-              <span>Worlds</span>
+              <span>More</span>
             </button>
           </li>
         </ul>
@@ -333,7 +332,7 @@ export const AppShell: React.FC = () => {
             <div className="py-4 space-y-5">
               <div>
                 <div className="px-2 pb-1.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
-                  The Five Worlds
+                  Workspace
                 </div>
                 <ul className="space-y-1">
                   <li>
@@ -350,7 +349,7 @@ export const AppShell: React.FC = () => {
                       }
                     >
                       <Home className="w-4 h-4" />
-                      <span>Sanctuary Home</span>
+                      <span>Home</span>
                     </NavLink>
                   </li>
                   {WORLDS_NAV.map((item) => (
@@ -378,7 +377,7 @@ export const AppShell: React.FC = () => {
 
               <div>
                 <div className="px-2 pb-1.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
-                  Observatory &amp; Governance
+                  Explore &amp; Preferences
                 </div>
                 <ul className="space-y-1">
                   {SECONDARY_NAV.map((item) => (

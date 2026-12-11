@@ -26,11 +26,11 @@ const ACCENT_OPTIONS: Array<{
   label: string;
   swatch: string;
 }> = [
-  { id: 'bronze', label: 'Antique Bronze', swatch: '#C8A263' },
-  { id: 'sage', label: 'Botanical Sage', swatch: '#7DA689' },
-  { id: 'slate', label: 'Observatory Slate', swatch: '#7899B2' },
-  { id: 'terracotta', label: 'Sealing Wax', swatch: '#C87B64' },
-  { id: 'plum', label: 'Archival Plum', swatch: '#B18EB7' },
+  { id: 'bronze', label: 'Clay', swatch: '#BD8B6E' },
+  { id: 'sage', label: 'Sage', swatch: '#91A582' },
+  { id: 'slate', label: 'Slate', swatch: '#84A1B1' },
+  { id: 'terracotta', label: 'Terracotta', swatch: '#C47F69' },
+  { id: 'plum', label: 'Plum', swatch: '#AE91AD' },
 ];
 
 export const SettingsPage: React.FC = () => {

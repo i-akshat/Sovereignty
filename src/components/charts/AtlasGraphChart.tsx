@@ -63,15 +63,15 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
     if (!chart) return;
 
     const isDark = theme === 'dark';
-    const labelColor = isDark ? '#F4EEE3' : '#1C1915';
-    const edgeColor = isDark ? 'rgba(216, 185, 121, 0.35)' : 'rgba(143, 104, 49, 0.38)';
+    const labelColor = isDark ? '#efeee6' : '#252a25';
+    const edgeColor = isDark ? 'rgba(189, 139, 110, 0.32)' : 'rgba(153, 94, 73, 0.34)';
 
     const option: echarts.EChartsOption = {
       backgroundColor: 'transparent',
       tooltip: {
         trigger: 'item',
-        backgroundColor: isDark ? '#14141B' : '#FCF9F2',
-        borderColor: isDark ? 'rgba(216,185,121,0.35)' : 'rgba(143,104,49,0.35)',
+        backgroundColor: isDark ? '#1b241e' : '#fbfaf5',
+        borderColor: isDark ? 'rgba(189,139,110,0.38)' : 'rgba(153,94,73,0.35)',
         textStyle: { color: labelColor, fontSize: 12 },
         formatter: (params: unknown) => {
           const p = params as { dataType?: string; data?: { name?: string; subtitle?: string; labelText?: string } };
@@ -98,12 +98,12 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
           animation: !reducedMotion,
           emphasis: {
             focus: 'adjacency',
-            lineStyle: { width: 3, color: '#DFC088' },
+            lineStyle: { width: 2.5, color: '#d5a48a' },
           },
           categories: [
-            { name: 'Journal Entries', itemStyle: { color: '#C8A263' } },
-            { name: 'Library Notes', itemStyle: { color: '#7899B2' } },
-            { name: 'Studio Projects', itemStyle: { color: '#7DA689' } },
+            { name: 'Journal Entries', itemStyle: { color: '#bd8b6e' } },
+            { name: 'Library Notes', itemStyle: { color: '#84a1b1' } },
+            { name: 'Studio Projects', itemStyle: { color: '#91a582' } },
           ],
           force: {
             repulsion: 260,
@@ -118,12 +118,12 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
               name: n.title,
               subtitle: n.subtitle,
               category: CATEGORY_INDEX[n.type],
-              symbolSize: Math.min(40, 18 + n.degree * 5 + (isSel ? 6 : 0)),
+              symbolSize: Math.min(36, 17 + n.degree * 4 + (isSel ? 5 : 0)),
               itemStyle: {
-                borderColor: isSel ? '#DFC088' : isDark ? '#0B0B0E' : '#F7F3EA',
-                borderWidth: isSel ? 3 : 1.5,
-                shadowBlur: isSel ? 18 : 6,
-                shadowColor: isSel ? 'rgba(223,192,136,0.65)' : 'rgba(0,0,0,0.25)',
+                borderColor: isSel ? '#d5a48a' : isDark ? '#101512' : '#f7f5ee',
+                borderWidth: isSel ? 2.5 : 1.5,
+                shadowBlur: isSel ? 10 : 0,
+                shadowColor: isSel ? 'rgba(213,164,138,0.48)' : 'transparent',
               },
               label: {
                 show: true,

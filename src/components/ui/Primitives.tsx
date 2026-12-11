@@ -224,34 +224,34 @@ export const EmptyState: React.FC<{
 
 const COVER_STYLES: Record<JournalCoverStyle, { bg: string; spine: string; text: string }> = {
   'obsidian-linen': {
-    bg: 'linear-gradient(145deg, #1A1A22 0%, #101014 100%)',
-    spine: '#C8A263',
-    text: '#F2ECE1',
+    bg: 'linear-gradient(145deg, #344438 0%, #202a23 100%)',
+    spine: '#bd8b6e',
+    text: '#f1ede4',
   },
   'parchment-gold': {
-    bg: 'linear-gradient(145deg, #EAE0CE 0%, #D9CCB4 100%)',
-    spine: '#8F6831',
-    text: '#1C1915',
+    bg: 'linear-gradient(145deg, #e5dfd0 0%, #cfc7b5 100%)',
+    spine: '#995e49',
+    text: '#292c26',
   },
   'botanical-folio': {
-    bg: 'linear-gradient(145deg, #1E2B24 0%, #131B17 100%)',
-    spine: '#7DA689',
-    text: '#EAF2EC',
+    bg: 'linear-gradient(145deg, #394438 0%, #252d25 100%)',
+    spine: '#91a582',
+    text: '#edf0e7',
   },
   'midnight-atlas': {
-    bg: 'linear-gradient(145deg, #1A2430 0%, #111720 100%)',
-    spine: '#7899B2',
-    text: '#EBF1F6',
+    bg: 'linear-gradient(145deg, #35424a 0%, #232d32 100%)',
+    spine: '#84a1b1',
+    text: '#edf0ec',
   },
   'terracotta-seal': {
-    bg: 'linear-gradient(145deg, #33201B 0%, #1F1411 100%)',
-    spine: '#C87B64',
-    text: '#F7EDE9',
+    bg: 'linear-gradient(145deg, #50352e 0%, #35251f 100%)',
+    spine: '#c47f69',
+    text: '#f3ebe5',
   },
   'slate-observatory': {
-    bg: 'linear-gradient(145deg, #25222C 0%, #16141B 100%)',
-    spine: '#B18EB7',
-    text: '#F2EDF5',
+    bg: 'linear-gradient(145deg, #413942 0%, #2a272d 100%)',
+    spine: '#ae91ad',
+    text: '#f1edf0',
   },
 };
 
@@ -279,12 +279,12 @@ export const JournalCover: React.FC<{
   const palette = COVER_STYLES[coverStyle] ?? COVER_STYLES['obsidian-linen'];
   return (
     <div
-      className={`relative rounded-[var(--radius-md)] overflow-hidden border border-white/12 shadow-[var(--shadow-card)] flex flex-col justify-between ${
+      className={`journal-cover relative rounded-[var(--radius-md)] overflow-hidden border border-white/12 shadow-[var(--shadow-card)] flex flex-col justify-between ${
         compact ? 'p-4 min-h-[114px]' : 'p-6 min-h-[172px]'
       }`}
       style={{ background: palette.bg, color: palette.text }}
     >
-      {/* Book spine binding & gold foil groove */}
+      {/* Book spine binding and fine cover rule */}
       <div
         className="absolute left-0 top-0 bottom-0 w-2.5"
         style={{ backgroundColor: accentColor || palette.spine }}

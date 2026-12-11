@@ -167,9 +167,9 @@ export const RichEditor: React.FC<RichEditorProps> = ({
   };
 
   return (
-    <div className="flex flex-col rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden">
+    <div className="journal-writing-surface flex flex-col rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-0.5 px-2.5 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 sticky top-0 z-10">
+      <div role="toolbar" aria-label="Writing tools" className="journal-toolbar flex flex-wrap items-center gap-0.5 px-2.5 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80">
         <ToolbarBtn
           label="Heading 1"
           active={editor.isActive('heading', { level: 1 })}
@@ -365,7 +365,7 @@ export const RichEditor: React.FC<RichEditorProps> = ({
       />
 
       {/* Writing Canvas */}
-      <div className="sovereignty-prose px-4 sm:px-8 py-6 max-w-3xl w-full mx-auto">
+      <div className="sovereignty-prose journal-writing-area px-4 sm:px-8 py-6 max-w-3xl w-full mx-auto">
         <EditorContent editor={editor} />
       </div>
 

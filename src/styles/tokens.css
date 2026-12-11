@@ -1,132 +1,128 @@
-/* Sovereignty Design System Tokens */
+/* Sovereignty · a considered palette for a private writing space */
 :root {
   --font-serif: 'Newsreader Variable', 'Cormorant Garamond Variable', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --reading-size: 17px;
-  --reading-line-height: 1.75;
+  --reading-line-height: 1.78;
 
   --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  --radius-lg: 17px;
+  --radius-xl: 22px;
 
-  --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-base: 240ms cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-slow: 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --transition-base: 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --transition-slow: 360ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* Dark Theme: Observatory Obsidian */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg-void: #070709;
-  --bg-surface: #0e0e13;
-  --bg-elevated: #15151c;
-  --bg-interactive: #1d1d26;
-  --bg-glass: rgba(10, 10, 14, 0.78);
+  --bg-void: #101512;
+  --bg-surface: #151c18;
+  --bg-elevated: #1b241e;
+  --bg-interactive: #263129;
+  --bg-glass: rgba(16, 21, 18, 0.9);
 
-  --text-primary: #f4eee3;
-  --text-secondary: #b7ae9e;
-  --text-muted: #7e776b;
+  --text-primary: #efeee6;
+  --text-secondary: #b8beb4;
+  --text-muted: #858d82;
 
-  --border-subtle: rgba(216, 185, 121, 0.11);
-  --border-medium: rgba(216, 185, 121, 0.2);
-  --border-strong: rgba(216, 185, 121, 0.36);
+  --border-subtle: rgba(224, 231, 218, 0.085);
+  --border-medium: rgba(224, 231, 218, 0.15);
+  --border-strong: rgba(224, 231, 218, 0.28);
 
-  --shadow-ambient: 0 24px 64px -16px rgba(0, 0, 0, 0.8);
-  --shadow-card: 0 8px 30px -8px rgba(0, 0, 0, 0.55);
+  --shadow-ambient: 0 24px 64px -24px rgba(0, 0, 0, 0.7);
+  --shadow-card: 0 5px 20px -10px rgba(0, 0, 0, 0.44);
 
-  --status-success: #79a385;
-  --status-warning: #d6a95c;
-  --status-danger: #cf6e62;
-  --status-info: #7893a8;
+  --status-success: #8fb895;
+  --status-warning: #d2af76;
+  --status-danger: #cf8475;
+  --status-info: #8ba8b5;
 
-  --accent: #c8a263;
-  --accent-strong: #dfc088;
-  --accent-soft: rgba(200, 162, 99, 0.14);
-  --accent-contrast: #12110f;
+  --accent: #bd8b6e;
+  --accent-strong: #d5a48a;
+  --accent-soft: rgba(189, 139, 110, 0.14);
+  --accent-contrast: #1b1613;
 }
 
-/* Light Theme: Warm Parchment */
 [data-theme='light'] {
   color-scheme: light;
-  --bg-void: #ede7db;
-  --bg-surface: #f7f3ea;
-  --bg-elevated: #fcfaf4;
-  --bg-interactive: #e7dfd0;
-  --bg-glass: rgba(247, 243, 234, 0.88);
+  --bg-void: #f0eee7;
+  --bg-surface: #f7f5ee;
+  --bg-elevated: #fbfaf5;
+  --bg-interactive: #e9e7dd;
+  --bg-glass: rgba(247, 245, 238, 0.92);
 
-  --text-primary: #1c1915;
-  --text-secondary: #564f45;
-  --text-muted: #847b6e;
+  --text-primary: #252a25;
+  --text-secondary: #5d655d;
+  --text-muted: #828980;
 
-  --border-subtle: rgba(28, 25, 21, 0.09);
-  --border-medium: rgba(28, 25, 21, 0.16);
-  --border-strong: rgba(28, 25, 21, 0.28);
+  --border-subtle: rgba(37, 42, 37, 0.09);
+  --border-medium: rgba(37, 42, 37, 0.15);
+  --border-strong: rgba(37, 42, 37, 0.26);
 
-  --shadow-ambient: 0 12px 32px -12px rgba(45, 35, 20, 0.14);
-  --shadow-card: 0 2px 14px -4px rgba(45, 35, 20, 0.09);
+  --shadow-ambient: 0 20px 52px -22px rgba(46, 52, 42, 0.18);
+  --shadow-card: 0 4px 18px -10px rgba(46, 52, 42, 0.13);
 
-  --status-success: #457252;
-  --status-warning: #9e6e1e;
-  --status-danger: #a84237;
-  --status-info: #466378;
+  --status-success: #527c5b;
+  --status-warning: #916b35;
+  --status-danger: #a65342;
+  --status-info: #4c7180;
 
-  --accent: #8f6831;
-  --accent-strong: #6e4e21;
-  --accent-soft: rgba(143, 104, 49, 0.12);
-  --accent-contrast: #fcfaf4;
+  --accent: #995e49;
+  --accent-strong: #804633;
+  --accent-soft: rgba(153, 94, 73, 0.12);
+  --accent-contrast: #fffaf4;
 }
 
-/* Accent Overrides */
 [data-theme='dark'][data-accent='sage'] {
-  --accent: #7da689;
-  --accent-strong: #9bc4a7;
-  --accent-soft: rgba(125, 166, 137, 0.15);
+  --accent: #91a582;
+  --accent-strong: #b3c5a6;
+  --accent-soft: rgba(145, 165, 130, 0.15);
 }
 [data-theme='light'][data-accent='sage'] {
-  --accent: #446f52;
-  --accent-strong: #32553d;
-  --accent-soft: rgba(68, 111, 82, 0.12);
+  --accent: #5a7050;
+  --accent-strong: #41563a;
+  --accent-soft: rgba(90, 112, 80, 0.12);
 }
 
 [data-theme='dark'][data-accent='slate'] {
-  --accent: #7899b2;
-  --accent-strong: #9ab9d1;
-  --accent-soft: rgba(120, 153, 178, 0.16);
+  --accent: #84a1b1;
+  --accent-strong: #a9c4d2;
+  --accent-soft: rgba(132, 161, 177, 0.15);
 }
 [data-theme='light'][data-accent='slate'] {
-  --accent: #42637c;
-  --accent-strong: #2f4b61;
-  --accent-soft: rgba(66, 99, 124, 0.12);
+  --accent: #527080;
+  --accent-strong: #3d5a68;
+  --accent-soft: rgba(82, 112, 128, 0.12);
 }
 
 [data-theme='dark'][data-accent='terracotta'] {
-  --accent: #c87b64;
-  --accent-strong: #de9984;
-  --accent-soft: rgba(200, 123, 100, 0.16);
+  --accent: #c47f69;
+  --accent-strong: #dda18c;
+  --accent-soft: rgba(196, 127, 105, 0.15);
 }
 [data-theme='light'][data-accent='terracotta'] {
-  --accent: #9a4d38;
-  --accent-strong: #7a3927;
-  --accent-soft: rgba(154, 77, 56, 0.12);
+  --accent: #9c5745;
+  --accent-strong: #7b4032;
+  --accent-soft: rgba(156, 87, 69, 0.12);
 }
 
 [data-theme='dark'][data-accent='plum'] {
-  --accent: #b18eb7;
-  --accent-strong: #caa9cf;
-  --accent-soft: rgba(177, 142, 183, 0.15);
+  --accent: #ae91ad;
+  --accent-strong: #c8adc7;
+  --accent-soft: rgba(174, 145, 173, 0.15);
 }
 [data-theme='light'][data-accent='plum'] {
-  --accent: #724e79;
-  --accent-strong: #583a5e;
-  --accent-soft: rgba(114, 78, 121, 0.12);
+  --accent: #765a75;
+  --accent-strong: #5d425c;
+  --accent-soft: rgba(118, 90, 117, 0.12);
 }
 
-/* Reduced Motion */
 [data-reduced-motion='true'] *,
 [data-reduced-motion='true'] *::before,
 [data-reduced-motion='true'] *::after {

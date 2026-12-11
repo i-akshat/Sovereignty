@@ -38,27 +38,27 @@ const CentralAstrolabe: React.FC<{ reducedMotion: boolean }> = ({ reducedMotion 
       <mesh>
         <sphereGeometry args={[0.45, 24, 24]} />
         <meshStandardMaterial
-          color="#DFC088"
-          emissive="#8F6831"
-          emissiveIntensity={0.45}
-          roughness={0.25}
-          metalness={0.75}
+          color="#bd8b6e"
+          emissive="#704d3f"
+          emissiveIntensity={0.12}
+          roughness={0.48}
+          metalness={0.18}
         />
       </mesh>
       {/* Outer meridian ring */}
       <mesh ref={outerRing} rotation={[Math.PI / 5, 0, 0]}>
         <torusGeometry args={[1.05, 0.022, 12, 64]} />
-        <meshStandardMaterial color="#C8A263" metalness={0.85} roughness={0.25} />
+        <meshStandardMaterial color="#bd8b6e" metalness={0.28} roughness={0.48} />
       </mesh>
       {/* Inner meridian ring */}
       <mesh ref={innerRing} rotation={[0, Math.PI / 3, Math.PI / 6]}>
         <torusGeometry args={[0.78, 0.018, 12, 54]} />
-        <meshStandardMaterial color="#B68D52" metalness={0.8} roughness={0.3} />
+        <meshStandardMaterial color="#91a582" metalness={0.12} roughness={0.7} />
       </mesh>
       {/* Architectural pedestal */}
       <mesh position={[0, -1.35, 0]}>
         <cylinderGeometry args={[1.6, 1.9, 0.16, 40]} />
-        <meshStandardMaterial color="#1C1C23" metalness={0.3} roughness={0.8} />
+        <meshStandardMaterial color="#263129" metalness={0.04} roughness={0.9} />
       </mesh>
     </group>
   );
@@ -103,14 +103,14 @@ const JournalVolumeMesh: React.FC<{
       >
         <boxGeometry args={[0.56, height, 0.14]} />
         <meshStandardMaterial
-          color={journal.accentColor || '#C8A263'}
-          roughness={0.45}
-          metalness={0.25}
+          color={journal.accentColor || '#BD8B6E'}
+          roughness={0.76}
+          metalness={0.06}
         />
       </mesh>
       {hovered && (
         <Html distanceFactor={8} position={[0, height / 2 + 0.35, 0]} center>
-          <div className="px-2.5 py-1 rounded bg-[#121216]/90 border border-[#C8A263]/40 text-[#F2ECE1] text-[11px] whitespace-nowrap shadow-md pointer-events-none">
+          <div className="px-2.5 py-1 rounded bg-[#1b241e]/95 border border-[#bd8b6e]/40 text-[#efeee6] text-[11px] whitespace-nowrap shadow-md pointer-events-none">
             {journal.name}
           </div>
         </Html>
@@ -163,7 +163,7 @@ export const ObservatoryScene: React.FC<ObservatorySceneProps> = ({
         title: d.title,
         subtitle: `Library · ${d.kind}`,
         route: `/library?doc=${d.id}`,
-        color: '#7899B2',
+        color: '#84a1b1',
         pos: [Math.cos(angle) * r, 0.9 + (idx % 3) * 0.35, Math.sin(angle) * r],
       });
     });
@@ -177,7 +177,7 @@ export const ObservatoryScene: React.FC<ObservatorySceneProps> = ({
         title: p.title,
         subtitle: `Studio · ${p.status}`,
         route: `/studio?project=${p.id}`,
-        color: '#7DA689',
+        color: '#91a582',
         pos: [Math.cos(angle) * r, -0.75 + (idx % 2) * 0.3, Math.sin(angle) * r],
       });
     });
@@ -185,7 +185,7 @@ export const ObservatoryScene: React.FC<ObservatorySceneProps> = ({
     return items;
   }, [docs, projects]);
 
-  const bgColor = theme === 'dark' ? '#0B0B0E' : '#E7E0D3';
+  const bgColor = theme === 'dark' ? '#101512' : '#f0eee7';
 
   return (
     <Canvas
@@ -194,9 +194,9 @@ export const ObservatoryScene: React.FC<ObservatorySceneProps> = ({
       gl={{ antialias: true, powerPreference: 'default' }}
     >
       <color attach="background" args={[bgColor]} />
-      <ambientLight intensity={theme === 'dark' ? 0.65 : 0.95} />
-      <pointLight position={[4, 6, 4]} intensity={1.8} color="#F7E3BE" />
-      <pointLight position={[-5, 2, -4]} intensity={0.9} color="#7899B2" />
+      <ambientLight intensity={theme === 'dark' ? 0.78 : 0.98} />
+      <pointLight position={[4, 6, 4]} intensity={1.25} color="#ead6c2" />
+      <pointLight position={[-5, 2, -4]} intensity={0.5} color="#84a1b1" />
 
       <CentralAstrolabe reducedMotion={reducedMotion} />
 
@@ -206,8 +206,8 @@ export const ObservatoryScene: React.FC<ObservatorySceneProps> = ({
           const a = (i / 64) * Math.PI * 2;
           return [Math.cos(a) * 2.65, -0.2, Math.sin(a) * 2.65] as [number, number, number];
         })}
-        color="#C8A263"
-        opacity={0.28}
+        color="#bd8b6e"
+        opacity={0.16}
         transparent
         lineWidth={1}
       />
@@ -242,8 +242,8 @@ export const ObservatoryScene: React.FC<ObservatorySceneProps> = ({
               document.body.style.cursor = 'auto';
             }}
           >
-            <octahedronGeometry args={[0.19, 0]} />
-            <meshStandardMaterial color={node.color} roughness={0.35} metalness={0.5} />
+            {node.kind === 'doc' ? <boxGeometry args={[0.18, 0.24, 0.04]} /> : <icosahedronGeometry args={[0.15, 0]} />}
+            <meshStandardMaterial color={node.color} roughness={0.72} metalness={0.04} />
           </mesh>
           <Line
             points={[
@@ -260,10 +260,9 @@ export const ObservatoryScene: React.FC<ObservatorySceneProps> = ({
 
       <OrbitControls
         enablePan={false}
-        minDistance={3.8}
-        maxDistance={11}
+        enableZoom={false}
         autoRotate={!reducedMotion}
-        autoRotateSpeed={0.35}
+        autoRotateSpeed={0.14}
       />
     </Canvas>
   );

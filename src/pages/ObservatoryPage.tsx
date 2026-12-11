@@ -6,6 +6,7 @@ import { db } from '../db/database';
 import { useUniverse } from '../context/UniverseContext';
 import { Badge, Button, Card } from '../components/ui/Primitives';
 import type { SanctuarySelection } from '../components/spatial/SanctuaryCanvas';
+import { useReducedMotion } from '../utils/useReducedMotion';
 
 const LazySanctuaryCanvas = React.lazy(
   () => import('../components/spatial/SanctuaryCanvas'),
@@ -26,6 +27,7 @@ function hasWebGL(): boolean {
 export const ObservatoryPage: React.FC = () => {
   const navigate = useNavigate();
   const { settings, updateUserSettings } = useUniverse();
+  const reducedMotion = useReducedMotion(settings.reducedMotion);
 
   const journals = useLiveQuery(() => db.journals.filter((j) => !j.archived).toArray(), []) ?? [];
   const entries = useLiveQuery(() => db.entries.filter((e) => !e.archived).toArray(), []) ?? [];
@@ -51,13 +53,13 @@ export const ObservatoryPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
           <div className="text-xs uppercase tracking-[0.16em] text-[var(--accent-strong)]">
-            Spatial Observatory
+            YOUR COLLECTION · 3D VIEW
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-medium mt-1">
-            The Architectural Orrery
+            The observatory
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Orbit your floating codex, journal volumes, library crystals, and studio projects inside a GLSL-illuminated chamber.
+            Turn your journals and collected notes in space. Your writing stays where it is; this view is only a map.
           </p>
         </div>
 
@@ -87,7 +89,7 @@ export const ObservatoryPage: React.FC = () => {
               fallback={
                 <div className="w-full h-full flex flex-col items-center justify-center text-sm text-[var(--text-secondary)] gap-2">
                   <Compass className="w-6 h-6 text-[var(--accent)] animate-spin" />
-                  <span>Illuminating observatory...</span>
+                  <span>Opening the 3D view…</span>
                 </div>
               }
             >
@@ -96,7 +98,7 @@ export const ObservatoryPage: React.FC = () => {
                 docs={docs}
                 projects={projects}
                 entryCounts={entryCounts}
-                reducedMotion={settings.reducedMotion}
+                reducedMotion={reducedMotion}
                 theme={settings.theme}
                 interactiveOrbit={true}
                 onSelect={setSelected}
@@ -104,7 +106,7 @@ export const ObservatoryPage: React.FC = () => {
             </Suspense>
 
             <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-full bg-[var(--bg-glass)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] pointer-events-none">
-              Drag to orbit · Scroll or pinch to zoom · Click any volume or crystal
+              Drag to rotate · Select a journal, note, or project to open it
             </div>
           </div>
 
@@ -125,9 +127,9 @@ export const ObservatoryPage: React.FC = () => {
               ) : (
                 <div className="space-y-2 py-4 text-center">
                   <Compass className="w-6 h-6 mx-auto text-[var(--accent)]" />
-                  <h2 className="font-editorial text-xl font-medium">Spatial Inspector</h2>
+                  <h2 className="font-editorial text-xl font-medium">Choose a volume</h2>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    Select any orbiting journal volume or knowledge crystal in the 3D scene, or jump directly below.
+                    Select a journal, note, or project in the scene, or open a journal from the list.
                   </p>
                 </div>
               )}
@@ -135,7 +137,7 @@ export const ObservatoryPage: React.FC = () => {
 
             <Card className="p-4 space-y-2 folio-frame">
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Quick World Jump
+                Your journals
               </div>
               {journals.map((j) => (
                 <button

@@ -13,6 +13,7 @@ import {
 import { db, todayIsoDate } from '../db/database';
 import { useUniverse } from '../context/UniverseContext';
 import { Badge, Card, EmptyState } from '../components/ui/Primitives';
+import { useReducedMotion } from '../utils/useReducedMotion';
 
 const LazyArchiveCadenceChart = React.lazy(
   () => import('../components/charts/ArchiveCadenceChart'),
@@ -36,6 +37,7 @@ const MONTH_NAMES = [
 export const ArchivePage: React.FC = () => {
   const navigate = useNavigate();
   const { settings } = useUniverse();
+  const reducedMotion = useReducedMotion(settings.reducedMotion);
   const entries = useLiveQuery(() => db.entries.toArray(), []) ?? [];
   const journals = useLiveQuery(() => db.journals.toArray(), []) ?? [];
 
@@ -210,7 +212,7 @@ export const ArchivePage: React.FC = () => {
                 Archival Writing Cadence (Entries by Month)
               </div>
               <Suspense fallback={<div className="h-44" />}>
-                <LazyArchiveCadenceChart entries={entries} theme={settings.theme} />
+                <LazyArchiveCadenceChart entries={entries} theme={settings.theme} reducedMotion={reducedMotion} />
               </Suspense>
             </Card>
           )}
@@ -236,7 +238,7 @@ export const ArchivePage: React.FC = () => {
                         <div key={entry.id} className="relative">
                           <span
                             className="absolute -left-[25px] top-4 w-2.5 h-2.5 rounded-full border-2 border-[var(--bg-void)]"
-                            style={{ backgroundColor: journal?.accentColor ?? '#C8A263' }}
+                            style={{ backgroundColor: journal?.accentColor ?? '#BD8B6E' }}
                           />
                           <Card
                             onClick={() => navigate(`/journal/${entry.journalId}?entry=${entry.id}`)}

@@ -57,7 +57,7 @@ export const QuickCaptureModal: React.FC = () => {
             description: 'Default private journal',
             coverStyle: 'obsidian-linen',
             icon: 'feather',
-            accentColor: '#C8A263',
+            accentColor: '#BD8B6E',
             pinned: false,
             favorite: false,
             archived: false,

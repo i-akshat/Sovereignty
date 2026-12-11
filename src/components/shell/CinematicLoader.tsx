@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { Sparkles } from 'lucide-react';
+import { Feather } from 'lucide-react';
 
 interface CinematicLoaderProps {
   ready: boolean;
@@ -11,10 +11,10 @@ interface CinematicLoaderProps {
 }
 
 const PHASES = [
-  'Unsealing local sanctuary...',
-  'Aligning personal meridian...',
-  'Illuminating archival volumes...',
-  'Entering Sovereignty',
+  'Opening your journal...',
+  'Checking your pages...',
+  'Getting everything ready...',
+  'Your journal is ready',
 ];
 
 export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
@@ -59,7 +59,7 @@ export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
     }
 
     const isShortRepeat = introSeen && !forceReplay;
-    const duration = isShortRepeat ? 0.65 : 2.1;
+    const duration = isShortRepeat ? 0.4 : 1.2;
 
     const ctx = gsap.context(() => {
       const counter = { val: 0 };
@@ -142,15 +142,15 @@ export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Entering Sovereignty"
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center px-6 bg-[#060609] text-[#F4EEE3] overflow-hidden select-none"
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center px-6 bg-[#101512] text-[#efeee6] overflow-hidden select-none"
     >
-      {/* Candlelit radial obsidian ambiance */}
+      {/* A quiet wash of the journal's clay accent. */}
       <div
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(circle at 50% 44%, rgba(200, 162, 99, 0.16) 0%, rgba(120, 153, 178, 0.05) 38%, rgba(6, 6, 9, 1) 75%)',
+            'radial-gradient(circle at 50% 44%, rgba(189, 139, 110, 0.12) 0%, rgba(132, 161, 145, 0.045) 38%, rgba(16, 21, 18, 1) 75%)',
         }}
       />
 
@@ -167,19 +167,19 @@ export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
             cx="90"
             cy="90"
             r="78"
-            stroke="#C8A263"
+            stroke="#bd8b6e"
             strokeOpacity="0.28"
             strokeWidth="0.9"
             strokeDasharray="3 5"
             className="astrolabe-ring"
           />
-          <circle cx="90" cy="90" r="64" stroke="#DFC088" strokeOpacity="0.65" strokeWidth="1.2" />
+          <circle cx="90" cy="90" r="64" stroke="#d5a48a" strokeOpacity="0.65" strokeWidth="1.2" />
           <ellipse
             cx="90"
             cy="90"
             rx="28"
             ry="64"
-            stroke="#B68D52"
+            stroke="#91a582"
             strokeOpacity="0.5"
             strokeWidth="1"
           />
@@ -188,14 +188,14 @@ export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
             cy="90"
             rx="64"
             ry="24"
-            stroke="#B68D52"
+            stroke="#91a582"
             strokeOpacity="0.35"
             strokeWidth="1"
           />
-          <line x1="90" y1="8" x2="90" y2="26" stroke="#DFC088" strokeWidth="1.2" />
-          <line x1="90" y1="154" x2="90" y2="172" stroke="#DFC088" strokeWidth="1.2" />
-          <line x1="8" y1="90" x2="26" y2="90" stroke="#DFC088" strokeWidth="1.2" />
-          <line x1="154" y1="90" x2="172" y2="90" stroke="#DFC088" strokeWidth="1.2" />
+          <line x1="90" y1="8" x2="90" y2="26" stroke="#d5a48a" strokeWidth="1.2" />
+          <line x1="90" y1="154" x2="90" y2="172" stroke="#d5a48a" strokeWidth="1.2" />
+          <line x1="8" y1="90" x2="26" y2="90" stroke="#d5a48a" strokeWidth="1.2" />
+          <line x1="154" y1="90" x2="172" y2="90" stroke="#d5a48a" strokeWidth="1.2" />
           {/* Central Codex glyph */}
           <rect
             x="76"
@@ -203,53 +203,53 @@ export const CinematicLoader: React.FC<CinematicLoaderProps> = ({
             width="28"
             height="38"
             rx="2"
-            fill="#14141B"
-            stroke="#DFC088"
+            fill="#1b241e"
+            stroke="#d5a48a"
             strokeWidth="1.2"
           />
-          <line x1="82" y1="71" x2="82" y2="109" stroke="#C8A263" strokeWidth="1.2" />
-          <circle cx="93" cy="90" r="3" fill="#DFC088" />
+          <line x1="82" y1="71" x2="82" y2="109" stroke="#bd8b6e" strokeWidth="1.2" />
+          <circle cx="93" cy="90" r="3" fill="#d5a48a" />
         </svg>
 
         <div
           ref={titleRef}
-          className="font-display text-3xl sm:text-5xl font-medium uppercase tracking-[0.28em] text-[#F4EEE3] pl-[0.28em]"
+          className="font-display text-4xl sm:text-6xl font-medium tracking-[-0.04em] text-[#efeee6]"
         >
-          SOVEREIGNTY
+          Sovereignty
         </div>
 
         <div
           ref={ruleRef}
-          className="w-48 sm:w-64 h-px my-4 bg-gradient-to-r from-transparent via-[#C8A263] to-transparent"
+          className="w-48 sm:w-64 h-px my-4 bg-gradient-to-r from-transparent via-[#bd8b6e] to-transparent"
         />
 
         <p
           ref={subtitleRef}
           className="font-editorial italic text-sm sm:text-base text-[#B7AE9E] tracking-wide"
         >
-          A private universe for thought, memory, and craft
+          A private place to write, keep, and return.
         </p>
 
         {/* Progress Meter */}
         <div className="mt-9 w-56 sm:w-64 space-y-2">
           <div className="h-[2px] w-full bg-white/10 rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-[#8F6831] via-[#DFC088] to-[#C8A263] transition-[width] duration-150"
+              className="h-full bg-[#bd8b6e] transition-[width] duration-150"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <div className="flex items-center justify-between text-[11px] font-mono-tech text-[#8E8577]">
+          <div className="flex items-center justify-between text-[11px] font-mono-tech text-[#858d82]">
             <span>{PHASES[phaseIdx]}</span>
-            <span className="text-[#DFC088]">{String(progress).padStart(2, '0')}%</span>
+            <span className="text-[#d5a48a]">{String(progress).padStart(2, '0')}%</span>
           </div>
         </div>
 
         <button
           type="button"
           onClick={dismiss}
-          className="mt-7 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#C8A263]/35 bg-[#C8A263]/10 text-[11px] uppercase tracking-[0.16em] text-[#DFC088] hover:bg-[#C8A263]/20 transition-colors cursor-pointer"
+          className="mt-7 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#bd8b6e]/35 bg-[#bd8b6e]/10 text-[11px] tracking-[0.08em] text-[#d5a48a] hover:bg-[#bd8b6e]/20 transition-colors cursor-pointer"
         >
-          <Sparkles className="w-3 h-3" />
+          <Feather className="w-3 h-3" />
           Enter Sanctuary
         </button>
       </div>

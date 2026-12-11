@@ -1,29 +1,39 @@
-# SOVEREIGNTY — BUILD STATUS
+# Sovereignty · Build status
 
-Last Updated: 2026-12-11 (v1.1.0 Visual & 3D Sanctuary Upgrade)
+Updated 2026-12-11 · version 1.2.0 prepared locally
 
-## Architecture & Technical Decisions
-- **Stack**: React 19 + TypeScript + Vite 6 + Tailwind CSS v4 + React Router (`BrowserRouter` with `import.meta.env.BASE_URL`) + Dexie (IndexedDB) + Zod + TipTap + Three.js / React Three Fiber / Drei (custom GLSL shaders + procedural 3D codex & architectural colonnade) + GSAP + ScrollTrigger + Lenis + Apache ECharts + Lucide Icons + `vite-plugin-pwa`.
-- **Cinematic Opening (`CinematicLoader.tsx`)**: GSAP-choreographed obsidian & gold astrolabe seal reveal with real vault-hydration progress, instant "Enter Sanctuary" / skip action, `introSeen` fast-follow, `Replay Opening` button, and full `reducedMotion` bypass.
-- **Home 3D Architectural Sanctuary (`SanctuaryCanvas.tsx` + `HomePage.tsx`)**: Full-bleed WebGL Three.js scene on entry featuring a custom GLSL atmospheric shader backdrop, levitating 3D hardcover Codex, rotating brass meridian gimbal rings, colonnade pillars, golden particle motes, and interactive orbiting Journal volumes & Knowledge crystals — paired with Lenis smooth scrolling and GSAP ScrollTrigger editorial chapters.
-- **Atlas & Archive ECharts (`AtlasGraphChart.tsx` + `ArchiveCadenceChart.tsx`)**: Physics-based force-directed knowledge constellation with roam/zoom, adjacency focus highlighting, and real archival writing cadence visualization.
-- **Self-Hosted Offline Typography**: `@fontsource-variable/newsreader`, `@fontsource-variable/cormorant-garamond`, `@fontsource-variable/inter`, and `@fontsource-variable/jetbrains-mono` bundled locally.
-- **Local-First Persistence & Privacy**: Dexie v4 (`sovereignty_universe_v1`) with Zod validation, debounced auto-save, crash-draft recovery, persistent storage requests, full JSON export/import, and static HTML publishing excluding all private items.
+## Product and visual changes
 
-## Test Results
-- **TypeScript (`npm.cmd run lint`)**: Passed (`0` errors).
-- **Vitest (`npm.cmd test`)**: `2` files, `8/8` tests passed (`src/test/databaseAndPublishing.test.ts`, `src/test/appWorkflows.test.tsx`).
-- **Playwright E2E (`npx.cmd playwright test`)**: `4/4` active tests passed across desktop (`1280x800`), tablet (`768x1024`), mobile (`390x844`), and offline PWA verification (`2` single-project skips). Verified Cinematic Loader, 3D Sanctuary entry, journal creation/rename/edit/reload persistence, global search, Atlas ECharts Constellation & Index List, Archive Calendar & Timeline, Studio persistence, private-item exclusion, theme persistence, zero horizontal overflow, and offline PWA caching.
+- Home now prioritizes the daily page and reflection, with recent writing and notebooks close by. Projects, tasks, memories, and reference notes remain available as optional home sections.
+- A restrained Three.js journal scene replaces the previous full-screen cosmic composition. The Observatory keeps the larger interactive view and an accessible 2D fallback.
+- Shared colors, cover art, navigation, editor surfaces, and charts use an ink, paper, and clay palette.
+- Lenis and GSAP ScrollTrigger remain in place. App and operating-system reduced-motion settings disable smooth scrolling, reveal animations, and 3D motion.
+- Daily-page shortcuts reopen today's entry when one already exists. Reflections are saved as escaped text, with an error message that preserves the draft after a failed save.
 
-## Build & Deployment Status
-- **Production Build (`npm.cmd run build`)**: Succeeded (`62` PWA precache entries, code-split chunks).
-- **GitHub Repository**: https://github.com/i-akshat/Sovereignty
-- **GitHub Pages**: https://i-akshat.github.io/Sovereignty/ (`.github/workflows/deploy.yml`)
-- **GitHub Packages**: `@i-akshat/sovereignty` (npm) & `ghcr.io/i-akshat/sovereignty` (container) via `.github/workflows/package.yml`
-- **Netlify**: Preconfigured via `netlify.toml`
+## Stack
 
-## Honest Limitations
-- Cross-device sync is manual via JSON Export/Import in Preferences (no paid backend or remote database).
-- `Shared` and `Collaborative` visibility modes are modeled in the schema and labeled as unavailable without a backend.
-- `Unlisted` static exports rely on an unguessable slug rather than cryptographic access control.
-- Browser IndexedDB durability depends on browser/OS storage policies (`navigator.storage.persist()` requested where supported).
+React 19, TypeScript, Vite 6, Tailwind CSS 4, React Router 7, Dexie/IndexedDB, Zod, TipTap, Three.js, React Three Fiber, Drei, GSAP, ScrollTrigger, Lenis, Apache ECharts, Lucide, and `vite-plugin-pwa`.
+
+## Local build
+
+- `npm run build`: **passed** after the interface changes. This includes `tsc -b` and the Vite production build.
+- Vitest and Playwright: **not rerun** during this release preparation.
+- Vite reports large minified chunks for Three.js and ECharts (about 1.13 MB each). Those libraries load through route-level chunks; the warning is informational.
+- The build generates 62 PWA precache entries, totaling about 3.8 MB.
+
+## Release and deployment
+
+- Package version: `1.2.0` in `package.json` and `package-lock.json`.
+- Release notes: [CHANGELOG.md](CHANGELOG.md).
+- Local npm tarball: `i-akshat-sovereignty-1.2.0.tgz` (1.57 MB compressed; 63 files).
+- Local static bundle: `sovereignty-v1.2.0-web.zip`.
+- GitHub Pages: `https://i-akshat.github.io/Sovereignty/`.
+- GitHub Packages: `@i-akshat/sovereignty` and `ghcr.io/i-akshat/sovereignty` via `.github/workflows/package.yml`.
+- Netlify settings are in `netlify.toml`.
+- The public deploy and package workflows have not been triggered.
+
+## Local-first limits
+
+- Data stays in this browser and does not sync between devices unless the user exports and imports a backup.
+- Shared and collaborative visibility modes need a backend.
+- Unlisted static exports use an unguessable URL, not password protection or server-side access control.

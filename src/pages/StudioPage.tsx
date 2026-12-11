@@ -406,7 +406,7 @@ export const StudioPage: React.FC = () => {
                         updatedAt: new Date().toISOString(),
                       })
                     }
-                    placeholder="Capture architectural notes, decisions, and references..."
+                    placeholder="Keep project notes, decisions, and references..."
                     className="w-full text-sm px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
                   />
                 </div>

@@ -5,9 +5,10 @@ import type { JournalEntry } from '../../types/sovereignty';
 interface ArchiveCadenceChartProps {
   entries: JournalEntry[];
   theme: 'dark' | 'light';
+  reducedMotion: boolean;
 }
 
-export const ArchiveCadenceChart: React.FC<ArchiveCadenceChartProps> = ({ entries, theme }) => {
+export const ArchiveCadenceChart: React.FC<ArchiveCadenceChartProps> = ({ entries, theme, reducedMotion }) => {
   const ref = useRef<HTMLDivElement>(null);
 
   const monthlyStats = useMemo(() => {
@@ -28,16 +29,18 @@ export const ArchiveCadenceChart: React.FC<ArchiveCadenceChartProps> = ({ entrie
     if (!ref.current || monthlyStats.length === 0) return;
     const chart = echarts.init(ref.current);
     const isDark = theme === 'dark';
-    const textColor = isDark ? '#B7AE9E' : '#564F45';
-    const splitLine = isDark ? 'rgba(216,185,121,0.1)' : 'rgba(28,25,21,0.08)';
+    const textColor = isDark ? '#b8beb4' : '#5d655d';
+    const splitLine = isDark ? 'rgba(224,231,218,0.11)' : 'rgba(37,42,37,0.09)';
 
     chart.setOption({
       backgroundColor: 'transparent',
+      animation: !reducedMotion,
+      animationDurationUpdate: reducedMotion ? 0 : 320,
       tooltip: {
         trigger: 'axis',
-        backgroundColor: isDark ? '#14141B' : '#FCF9F2',
-        borderColor: isDark ? 'rgba(216,185,121,0.35)' : 'rgba(143,104,49,0.35)',
-        textStyle: { color: isDark ? '#F4EEE3' : '#1C1915', fontSize: 12 },
+        backgroundColor: isDark ? '#1b241e' : '#fbfaf5',
+        borderColor: isDark ? 'rgba(189,139,110,0.38)' : 'rgba(153,94,73,0.35)',
+        textStyle: { color: isDark ? '#efeee6' : '#252a25', fontSize: 12 },
       },
       grid: { left: 40, right: 20, top: 24, bottom: 28 },
       xAxis: {
@@ -58,8 +61,8 @@ export const ArchiveCadenceChart: React.FC<ArchiveCadenceChartProps> = ({ entrie
           type: 'bar',
           barMaxWidth: 28,
           itemStyle: {
-            color: '#C8A263',
-            borderRadius: [4, 4, 0, 0],
+            color: '#bd8b6e',
+            borderRadius: [3, 3, 0, 0],
           },
           data: monthlyStats.map(([, val]) => val.entries),
         },
@@ -72,11 +75,11 @@ export const ArchiveCadenceChart: React.FC<ArchiveCadenceChartProps> = ({ entrie
       window.removeEventListener('resize', onResize);
       chart.dispose();
     };
-  }, [monthlyStats, theme]);
+  }, [monthlyStats, theme, reducedMotion]);
 
   if (monthlyStats.length === 0) return null;
 
-  return <div ref={ref} className="w-full h-44" aria-label="Entries per month chart" />;
+  return <div ref={ref} role="img" className="w-full h-44" aria-label="Entries per month chart" />;
 };
 
 export default ArchiveCadenceChart;
