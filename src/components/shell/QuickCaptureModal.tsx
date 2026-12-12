@@ -118,10 +118,11 @@ export const QuickCaptureModal: React.FC = () => {
     <Modal
       open={quickCaptureOpen}
       onClose={() => setQuickCaptureOpen(false)}
-      title="Quick Capture"
-      subtitle="Save a thought, note, or task immediately without leaving your place"
+      title="Catch a thought"
+      ariaLabel="Quick Capture"
+      subtitle="Write a line, save a note, or leave yourself a small task."
     >
-      <form onSubmit={handleSave} className="space-y-4">
+      <form onSubmit={handleSave} className="quick-capture-form space-y-4">
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
@@ -245,7 +246,7 @@ export const QuickCaptureModal: React.FC = () => {
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={saving || (!title.trim() && !body.trim())}>
-            {saving ? 'Saving...' : 'Save Locally'}
+            {saving ? 'Keeping…' : 'Keep this'}
           </Button>
         </div>
       </form>

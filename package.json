@@ -1,9 +1,9 @@
 {
   "name": "@i-akshat/sovereignty",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "type": "module",
   "license": "MIT",
-  "description": "Sovereignty — The Personal Universe: local-first private digital workspace, journal, knowledge library, atlas, archive, and studio.",
+  "description": "Sovereignty — a private-first local diary with an expressive Three.js writing world, archive, and reflection tools.",
   "repository": {
     "type": "git",
     "url": "https://github.com/i-akshat/Sovereignty.git"

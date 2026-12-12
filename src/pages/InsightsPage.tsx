@@ -62,9 +62,33 @@ function makeYearReviewSvg(year: number, entries: JournalEntry[], streak: number
   const bars = monthCounts.map((count, index) => {
     const height = 12 + (count / maxCount) * 82;
     const x = 170 + index * 54;
-    return `<rect x="${x}" y="465" width="30" height="${height}" rx="3" fill="#bd8b6e" opacity="${count ? 0.88 : 0.2}"/><text x="${x + 15}" y="484" text-anchor="middle" class="month">${['J','F','M','A','M','J','J','A','S','O','N','D'][index]}</text>`;
+    return `<rect x="${x}" y="465" width="30" height="${height}" rx="1" fill="#b93725" opacity="${count ? 0.88 : 0.2}"/><text x="${x + 15}" y="484" text-anchor="middle" class="month">${['J','F','M','A','M','J','J','A','S','O','N','D'][index]}</text>`;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680"><defs><linearGradient id="paper" x2="1" y2="1"><stop stop-color="#f5f1e7"/><stop offset="1" stop-color="#e9e2d4"/></linearGradient><pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="1" cy="2" r=".45" fill="#776d59" opacity=".12"/></pattern><style>.serif{font-family:Georgia,serif}.sans{font-family:Arial,sans-serif}.muted{fill:#65695e}.month{font:12px Arial,sans-serif;fill:#65695e}</style></defs><rect width="1200" height="680" fill="url(#paper)"/><rect width="1200" height="680" fill="url(#grain)"/><path d="M64 76H1136" stroke="#bd8b6e" stroke-width="1"/><text x="70" y="60" class="sans muted" font-size="13" letter-spacing="3">SOVEREIGNTY · A PRIVATE YEAR</text><text x="70" y="166" class="serif" fill="#252a25" font-size="76">${year}, in pages.</text><text x="74" y="220" class="sans muted" font-size="20">A quiet record of what you chose to keep.</text><text x="76" y="330" class="serif" fill="#252a25" font-size="54">${yearEntries.length.toLocaleString()}</text><text x="78" y="362" class="sans muted" font-size="15">${yearEntries.length === 1 ? 'PAGE WRITTEN' : 'PAGES WRITTEN'}</text><text x="356" y="330" class="serif" fill="#252a25" font-size="54">${words.toLocaleString()}</text><text x="359" y="362" class="sans muted" font-size="15">WORDS KEPT</text><text x="690" y="330" class="serif" fill="#252a25" font-size="38">${leadingMood ? MOOD_LABELS[leadingMood[0]] : 'Unmarked'}</text><text x="692" y="362" class="sans muted" font-size="15">MOST NOTED WEATHER</text><text x="970" y="330" class="serif" fill="#252a25" font-size="54">${streak}</text><text x="973" y="362" class="sans muted" font-size="15">LONGEST STREAK · DAYS</text><path d="M64 406H1136" stroke="#bd8b6e" stroke-width="1" opacity=".55"/><text x="76" y="448" class="sans muted" font-size="13" letter-spacing="2">PAGES BY MONTH</text>${bars}<text x="70" y="610" class="serif" fill="#65695e" font-size="24">Made for remembering, at your own pace.</text><text x="1132" y="615" text-anchor="end" class="sans muted" font-size="12">SOVEREIGNTY · LOCAL JOURNAL</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680">
+    <defs>
+      <linearGradient id="paper" x2="1" y2="1"><stop stop-color="#fbf5e9"/><stop offset="1" stop-color="#f1e5ce"/></linearGradient>
+      <pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="1" cy="2" r=".45" fill="#776d59" opacity=".1"/></pattern>
+      <style>.serif{font-family:'Newsreader Variable',Georgia,serif}.sans{font-family:Arial,sans-serif}.muted{fill:#756652}.month{font:12px Arial,sans-serif;fill:#756652}</style>
+    </defs>
+    <rect width="1200" height="680" fill="url(#paper)"/><rect width="1200" height="680" fill="url(#grain)"/>
+    <path d="M64 76H1136" stroke="#b93725" stroke-width="1"/>
+    <text x="70" y="60" class="sans muted" font-size="13" letter-spacing="3">SOVEREIGNTY · A PRIVATE YEAR</text>
+    <text x="70" y="166" class="serif" fill="#241d17" font-size="76">${year}, in pages.</text>
+    <text x="74" y="220" class="sans muted" font-size="20">A quiet record of what you chose to keep.</text>
+    <text x="76" y="330" class="serif" fill="#241d17" font-size="54">${yearEntries.length.toLocaleString()}</text>
+    <text x="78" y="362" class="sans muted" font-size="15">${yearEntries.length === 1 ? 'PAGE WRITTEN' : 'PAGES WRITTEN'}</text>
+    <text x="356" y="330" class="serif" fill="#241d17" font-size="54">${words.toLocaleString()}</text>
+    <text x="359" y="362" class="sans muted" font-size="15">WORDS KEPT</text>
+    <text x="690" y="330" class="serif" fill="#241d17" font-size="38">${leadingMood ? MOOD_LABELS[leadingMood[0]] : 'Unmarked'}</text>
+    <text x="692" y="362" class="sans muted" font-size="15">MOST NOTED WEATHER</text>
+    <text x="970" y="330" class="serif" fill="#241d17" font-size="54">${streak}</text>
+    <text x="973" y="362" class="sans muted" font-size="15">LONGEST STRETCH · DAYS</text>
+    <path d="M64 406H1136" stroke="#b93725" stroke-width="1" opacity=".55"/>
+    <text x="76" y="448" class="sans muted" font-size="13" letter-spacing="2">PAGES BY MONTH</text>
+    ${bars}
+    <text x="70" y="610" class="serif" fill="#756652" font-size="24">Made for remembering, at your own pace.</text>
+    <text x="1132" y="615" text-anchor="end" class="sans muted" font-size="12">SOVEREIGNTY · LOCAL JOURNAL</text>
+  </svg>`;
 }
 
 function InsightsLandscapeFallback({ entries }: { entries: JournalEntry[] }) {

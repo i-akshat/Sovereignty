@@ -39,17 +39,18 @@ interface NavItem {
 }
 
 const WORLDS_NAV: NavItem[] = [
-  { to: '/journal', numeral: 'I', label: 'Journal', icon: <Feather className="w-4 h-4" /> },
-  { to: '/library', numeral: 'II', label: 'Library', icon: <BookOpen className="w-4 h-4" /> },
-  { to: '/atlas', numeral: 'III', label: 'Atlas', icon: <Network className="w-4 h-4" /> },
-  { to: '/archive', numeral: 'IV', label: 'Archive', icon: <CalendarClock className="w-4 h-4" /> },
-  { to: '/studio', numeral: 'V', label: 'Studio', icon: <Layers className="w-4 h-4" /> },
+  { to: '/', numeral: 'I', label: 'Today', icon: <Home className="w-4 h-4" /> },
+  { to: '/journal', numeral: 'II', label: 'Diary', icon: <Feather className="w-4 h-4" /> },
+  { to: '/archive', numeral: 'III', label: 'Calendar', icon: <CalendarClock className="w-4 h-4" /> },
+  { to: '/insights', numeral: 'IV', label: 'Reflections', icon: <BarChart3 className="w-4 h-4" /> },
+  { to: '/public', numeral: 'V', label: 'Public', icon: <Globe className="w-4 h-4" /> },
 ];
 
 const SECONDARY_NAV: NavItem[] = [
+  { to: '/library', label: 'Collected Notes', icon: <BookOpen className="w-4 h-4" /> },
+  { to: '/atlas', label: 'Connections', icon: <Network className="w-4 h-4" /> },
+  { to: '/studio', label: 'Projects', icon: <Layers className="w-4 h-4" /> },
   { to: '/observatory', label: 'Observatory', icon: <Compass className="w-4 h-4" /> },
-  { to: '/insights', label: 'Insights', icon: <BarChart3 className="w-4 h-4" /> },
-  { to: '/publish', label: 'Publish', icon: <Globe className="w-4 h-4" /> },
   { to: '/settings', label: 'Preferences', icon: <Settings className="w-4 h-4" /> },
 ];
 
@@ -74,6 +75,7 @@ export const AppShell: React.FC = () => {
   const eventSourceRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion(settings.reducedMotion);
   const location = useLocation();
+  const pageKey = location.pathname.split('/').filter(Boolean)[0] || 'home';
   const scenePlace = scenePlaceForPath(location.pathname);
   const spatialRoute = scenePlace === 'home' || scenePlace === 'observatory' || scenePlace === 'archive' || scenePlace === 'insights';
   const rendererReady = useSceneStore((state) => state.rendererReady);
@@ -179,11 +181,12 @@ export const AppShell: React.FC = () => {
           </NavLink>
 
           {/* Primary workspace navigation */}
-          <nav aria-label="Primary universe navigation" className="flex items-center gap-1">
+          <nav aria-label="Diary navigation" className="flex items-center gap-1">
             {WORLDS_NAV.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
+                end={item.to === '/'}
                 className={({ isActive }) =>
                   `px-2.5 lg:px-3 py-1.5 rounded-[var(--radius-sm)] text-xs tracking-wide transition-colors flex items-center gap-1.5 ${
                     isActive
@@ -201,7 +204,7 @@ export const AppShell: React.FC = () => {
 
         {/* Right Utility & Observatory Controls */}
         <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
-          <nav aria-label="Observatory and governance" className="hidden xl:flex items-center gap-1">
+          <nav aria-label="More from your diary" className="hidden xl:flex items-center gap-1">
             {SECONDARY_NAV.map((item) => (
               <NavLink
                 key={item.to}
@@ -255,7 +258,7 @@ export const AppShell: React.FC = () => {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            aria-label="Search universe"
+            aria-label="Search diary"
             className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs cursor-pointer"
           >
             <Search className="w-3.5 h-3.5" />
@@ -315,7 +318,7 @@ export const AppShell: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 pb-24 md:pb-10">
+      <main className={`app-main app-main--${pageKey} flex-1 min-w-0 pb-24 md:pb-10`}>
         <React.Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center text-sm text-[var(--text-muted)]">Opening world…</div>}>
           <Outlet key={location.pathname} />
         </React.Suspense>
@@ -324,14 +327,14 @@ export const AppShell: React.FC = () => {
       {/* Mobile Bottom Thumb Navigation */}
       <nav
         aria-label="Mobile quick navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--bg-glass)] backdrop-blur-md border-t border-[var(--border-subtle)] px-1 pb-[env(safe-area-inset-bottom)]"
+        className="mobile-place-nav md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--bg-glass)] backdrop-blur-md border-t border-[var(--border-subtle)] px-1 pb-[env(safe-area-inset-bottom)]"
       >
         <ul className="grid grid-cols-5">
           {[
-            { to: '/', label: 'Home', icon: <Home className="w-4 h-4" /> },
-            { to: '/journal', label: 'Journal', icon: <Feather className="w-4 h-4" /> },
-            { to: '/library', label: 'Library', icon: <BookOpen className="w-4 h-4" /> },
-            { to: '/studio', label: 'Studio', icon: <Layers className="w-4 h-4" /> },
+            { to: '/', label: 'Today', icon: <Home className="w-4 h-4" /> },
+            { to: '/journal', label: 'Diary', icon: <Feather className="w-4 h-4" /> },
+            { to: '/archive', label: 'Calendar', icon: <CalendarClock className="w-4 h-4" /> },
+            { to: '/public', label: 'Public', icon: <Globe className="w-4 h-4" /> },
           ].map((item) => (
             <li key={item.to}>
               <NavLink
@@ -391,27 +394,8 @@ export const AppShell: React.FC = () => {
 
             <div className="py-4 space-y-5">
               <div>
-                <div className="px-2 pb-1.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
-                  Workspace
-                </div>
+                <div className="px-2 pb-1.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Your diary</div>
                 <ul className="space-y-1">
-                  <li>
-                    <NavLink
-                      to="/"
-                      end
-                      onClick={() => setMobileDrawerOpen(false)}
-                      className={({ isActive }) =>
-                        `flex items-center gap-3 px-3 py-3 rounded-[var(--radius-sm)] text-sm ${
-                          isActive
-                            ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)] font-medium'
-                            : 'text-[var(--text-secondary)]'
-                        }`
-                      }
-                    >
-                      <Home className="w-4 h-4" />
-                      <span>Home</span>
-                    </NavLink>
-                  </li>
                   {WORLDS_NAV.map((item) => (
                     <li key={item.to}>
                       <NavLink
@@ -427,7 +411,7 @@ export const AppShell: React.FC = () => {
                       >
                         {item.icon}
                         <span>
-                          {item.numeral} · {item.label}
+                          {item.label}
                         </span>
                       </NavLink>
                     </li>
@@ -437,7 +421,7 @@ export const AppShell: React.FC = () => {
 
               <div>
                 <div className="px-2 pb-1.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
-                  Explore &amp; Preferences
+                  More places
                 </div>
                 <ul className="space-y-1">
                   {SECONDARY_NAV.map((item) => (

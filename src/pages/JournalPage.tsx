@@ -4,13 +4,18 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Archive,
   ArrowLeft,
+  ArrowRight,
   BookPlus,
+  CloudSun,
   Copy,
   Download,
   Edit3,
   FolderInput,
+  Globe,
   Heart,
+  Lock,
   LockKeyhole,
+  MapPin,
   MoreVertical,
   Pin,
   Plus,
@@ -74,7 +79,7 @@ export const JournalPage: React.FC = () => {
   const { journalId } = useParams<{ journalId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { notify } = useUniverse();
+  const { settings, updateUserSettings, notify } = useUniverse();
 
   const journals = useLiveQuery(() => db.journals.toArray(), []) ?? [];
   const allEntries = useLiveQuery(() => db.entries.toArray(), []) ?? [];
@@ -117,6 +122,9 @@ export const JournalPage: React.FC = () => {
   const [draftDate, setDraftDate] = useState(todayIsoDate());
   const [draftCategory, setDraftCategory] = useState('Reflection');
   const [draftMood, setDraftMood] = useState<JournalEntry['mood']>(null);
+  const [draftWeather, setDraftWeather] = useState('');
+  const [draftLocation, setDraftLocation] = useState('');
+  const [draftTimeOfDay, setDraftTimeOfDay] = useState<JournalEntry['timeOfDay']>('evening');
   const [draftTags, setDraftTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('saved');
@@ -160,6 +168,9 @@ export const JournalPage: React.FC = () => {
     setDraftDate(activeEntry.entryDate);
     setDraftCategory(activeEntry.category);
     setDraftMood(activeEntry.mood ?? null);
+    setDraftWeather(activeEntry.weather ?? '');
+    setDraftLocation(activeEntry.location ?? '');
+    setDraftTimeOfDay(activeEntry.timeOfDay ?? 'evening');
     setSceneMood(activeEntry.mood === 'anxious' || activeEntry.mood === 'heavy' ? 'night' : activeEntry.mood === 'bright' || activeEntry.mood === 'grateful' || activeEntry.mood === 'hopeful' ? 'clear' : activeEntry.mood === 'tender' ? 'warm' : 'still');
     setDraftTags(activeEntry.tags);
     setSaveStatus('saved');
@@ -211,6 +222,9 @@ export const JournalPage: React.FC = () => {
       entryDate: string;
       category: string;
       mood: JournalEntry['mood'];
+      weather: string;
+      location: string;
+      timeOfDay: JournalEntry['timeOfDay'];
       tags: string[];
     }>,
   ) => {
@@ -220,6 +234,9 @@ export const JournalPage: React.FC = () => {
     const nextDate = patch.entryDate ?? draftDate;
     const nextCategory = patch.category ?? draftCategory;
     const nextMood = Object.prototype.hasOwnProperty.call(patch, 'mood') ? (patch.mood ?? null) : draftMood;
+    const nextWeather = patch.weather ?? draftWeather;
+    const nextLocation = patch.location ?? draftLocation;
+    const nextTimeOfDay = patch.timeOfDay ?? draftTimeOfDay;
     const nextTags = patch.tags ?? draftTags;
 
     await saveRecoveryDraft({
@@ -241,6 +258,9 @@ export const JournalPage: React.FC = () => {
           entryDate: nextDate,
           category: nextCategory,
           mood: nextMood,
+          weather: nextWeather,
+          location: nextLocation,
+          timeOfDay: nextTimeOfDay,
           tags: nextTags,
           updatedAt: new Date().toISOString(),
         });
@@ -387,7 +407,7 @@ export const JournalPage: React.FC = () => {
   // VIEW 1: Journal Bookshelf (no journal selected)
   if (!activeJournal) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8">
+      <div className="journal-bookshelf max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
           <div>
             <div className="text-xs uppercase tracking-[0.16em] text-[var(--accent-strong)]">
@@ -594,8 +614,8 @@ export const JournalPage: React.FC = () => {
     <div
       className={
         focusMode
-          ? 'fixed inset-0 z-40 bg-[var(--bg-void)] overflow-y-auto px-4 sm:px-8 py-6'
-          : 'max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8'
+          ? 'journal-writing-room fixed inset-0 z-40 bg-[var(--bg-void)] overflow-y-auto px-4 sm:px-8 py-6'
+          : 'journal-writing-room max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8'
       }
     >
       {/* Top Bar */}
@@ -649,7 +669,7 @@ export const JournalPage: React.FC = () => {
         {/* Entries Sidebar List (hidden on mobile when an entry is open, hidden in focus mode) */}
         {!focusMode && (
           <aside
-            className={`lg:col-span-4 space-y-3 ${
+            className={`journal-entry-index lg:col-span-4 space-y-3 ${
               activeEntry ? 'hidden lg:block' : 'block'
             }`}
           >
@@ -732,7 +752,7 @@ export const JournalPage: React.FC = () => {
 
         {/* Active Entry Editor Canvas */}
         <section
-          className={`${focusMode ? '' : 'lg:col-span-8'} ${
+          className={`journal-entry-editor ${focusMode ? '' : 'lg:col-span-8'} ${
             !activeEntry && !focusMode ? 'hidden lg:block' : 'block'
           }`}
         >
@@ -789,8 +809,8 @@ export const JournalPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Entry Metadata Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Quick Diary Controls: Date, Privacy Toggle, Visibility, Paper Style */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     type="date"
@@ -802,17 +822,61 @@ export const JournalPage: React.FC = () => {
                     }}
                     className="text-xs px-2.5 py-1.5 rounded-[var(--radius-xs)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
                   />
-                  <input
-                    type="text"
-                    value={draftCategory}
-                    aria-label="Entry category"
-                    onChange={(e) => {
-                      setDraftCategory(e.target.value);
-                      persistEntryChanges(activeEntry.id, { category: e.target.value });
-                    }}
-                    placeholder="Category"
-                    className="text-xs px-2.5 py-1.5 w-32 rounded-[var(--radius-xs)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
-                  />
+
+                  {/* Instant Private vs Public Toggle */}
+                  <div className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border-subtle)] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        patchRecord(db.entries, activeEntry.id, {
+                          visibility: 'private',
+                          updatedAt: new Date().toISOString(),
+                        })
+                      }
+                      className={`px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer ${
+                        activeEntry.visibility === 'private'
+                          ? 'bg-[var(--bg-interactive)] text-[var(--text-primary)] font-medium'
+                          : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                      }`}
+                    >
+                      <Lock className="w-3 h-3" /> Private
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        patchRecord(db.entries, activeEntry.id, {
+                          visibility: 'public',
+                          updatedAt: new Date().toISOString(),
+                        })
+                      }
+                      className={`px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer ${
+                        activeEntry.visibility === 'public'
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)] font-medium'
+                          : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                      }`}
+                    >
+                      <Globe className="w-3 h-3" /> Public
+                    </button>
+                  </div>
+
+                  {/* Paper surface selector */}
+                  <div className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border-subtle)] overflow-hidden" role="group" aria-label="Paper style">
+                    {(['ruled', 'ivory', 'night'] as const).map((style) => (
+                      <button
+                        key={style}
+                        type="button"
+                        onClick={() => updateUserSettings({ paperStyle: style })}
+                        className={`px-2 py-1.5 text-[11px] capitalize cursor-pointer ${
+                          settings.paperStyle === style
+                            ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)] font-medium'
+                            : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {style}
+                      </button>
+                    ))}
+                  </div>
+
                   <select
                     aria-label="Entry visibility"
                     value={activeEntry.visibility}
@@ -826,8 +890,8 @@ export const JournalPage: React.FC = () => {
                     className="text-xs px-2.5 py-1.5 rounded-[var(--radius-xs)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
                   >
                     <option value="private">Private (Local Only)</option>
-                    <option value="public">Public Export Ready</option>
-                    <option value="unlisted">Unlisted Static Slug</option>
+                    <option value="public">Public (local reader and export)</option>
+                    <option value="unlisted">Unlisted (HTML export only)</option>
                     <option value="shared">Shared (Future Model)</option>
                     <option value="collaborative">Collaborative (Future Model)</option>
                   </select>
@@ -1031,6 +1095,62 @@ export const JournalPage: React.FC = () => {
                 </div>
               </fieldset>
 
+              {/* Diary Atmosphere Row: Time of Day, Weather, Place */}
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <select
+                  aria-label="Time of day"
+                  value={draftTimeOfDay}
+                  onChange={(e) => {
+                    const tod = e.target.value as JournalEntry['timeOfDay'];
+                    setDraftTimeOfDay(tod);
+                    persistEntryChanges(activeEntry.id, { timeOfDay: tod });
+                  }}
+                  className="px-2.5 py-1 rounded-[var(--radius-xs)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] capitalize"
+                >
+                  <option value="morning">Morning</option>
+                  <option value="afternoon">Afternoon</option>
+                  <option value="evening">Evening</option>
+                  <option value="midnight">Midnight</option>
+                </select>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-xs)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  <CloudSun className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  <input
+                    type="text"
+                    value={draftWeather}
+                    aria-label="Weather"
+                    placeholder="Weather..."
+                    onChange={(e) => {
+                      setDraftWeather(e.target.value);
+                      persistEntryChanges(activeEntry.id, { weather: e.target.value });
+                    }}
+                    className="bg-transparent w-24 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                  />
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-xs)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  <MapPin className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  <input
+                    type="text"
+                    value={draftLocation}
+                    aria-label="Location"
+                    placeholder="Place..."
+                    onChange={(e) => {
+                      setDraftLocation(e.target.value);
+                      persistEntryChanges(activeEntry.id, { location: e.target.value });
+                    }}
+                    className="bg-transparent w-28 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                  />
+                </span>
+                {activeEntry.visibility === 'public' && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/public')}
+                    className="ml-auto inline-flex items-center gap-1 text-[var(--accent-strong)] hover:underline cursor-pointer"
+                  >
+                    <Globe className="w-3.5 h-3.5" /> View in local public reader
+                  </button>
+                )}
+              </div>
+
               {/* TipTap Rich Editor */}
               <RichEditor
                 initialHtml={draftHtml}
@@ -1045,6 +1165,7 @@ export const JournalPage: React.FC = () => {
                 wordCount={liveMetrics.wordCount}
                 readingTimeMinutes={liveMetrics.readingTimeMinutes}
                 saveStatus={saveStatus}
+                paperStyle={settings.paperStyle}
                 onTyping={(typing) => {
                   if (!typing) return;
                   setSceneTyping(true);
@@ -1052,6 +1173,37 @@ export const JournalPage: React.FC = () => {
                   typingTimerRef.current = window.setTimeout(() => setSceneTyping(false), 900);
                 }}
               />
+
+              {/* Page-Flipping Navigation between Diary Pages */}
+              {!focusMode && journalEntries.length > 1 && (() => {
+                const idx = journalEntries.findIndex((item) => item.id === activeEntry.id);
+                const prevPage = idx >= 0 && idx < journalEntries.length - 1 ? journalEntries[idx + 1] : null;
+                const nextPage = idx > 0 ? journalEntries[idx - 1] : null;
+                return (
+                  <nav aria-label="Turn diary pages" className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)] text-xs">
+                    {prevPage ? (
+                      <button
+                        type="button"
+                        onClick={() => setSearchParams({ entry: prevPage.id })}
+                        className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-strong)] cursor-pointer truncate max-w-[48%]"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{prevPage.title || prevPage.entryDate}</span>
+                      </button>
+                    ) : <span />}
+                    {nextPage ? (
+                      <button
+                        type="button"
+                        onClick={() => setSearchParams({ entry: nextPage.id })}
+                        className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-strong)] cursor-pointer truncate max-w-[48%] ml-auto"
+                      >
+                        <span className="truncate">{nextPage.title || nextPage.entryDate}</span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                    ) : <span />}
+                  </nav>
+                );
+              })()}
 
               {/* Attachments */}
               {activeEntry.attachments.length > 0 && !focusMode && (

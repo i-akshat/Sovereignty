@@ -48,6 +48,7 @@ interface RichEditorProps {
   readingTimeMinutes?: number;
   saveStatus?: 'idle' | 'saving' | 'saved' | 'error';
   editable?: boolean;
+  paperStyle?: 'ruled' | 'ivory' | 'night';
   onTyping?: (typing: boolean) => void;
 }
 
@@ -63,6 +64,7 @@ export const RichEditor: React.FC<RichEditorProps> = ({
   readingTimeMinutes,
   saveStatus = 'saved',
   editable = true,
+  paperStyle = 'ivory',
   onTyping,
 }) => {
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -380,7 +382,15 @@ export const RichEditor: React.FC<RichEditorProps> = ({
       />
 
       {/* Writing Canvas */}
-      <div className="sovereignty-prose journal-writing-area px-4 sm:px-8 py-6 max-w-3xl w-full mx-auto">
+      <div
+        className={`sovereignty-prose journal-writing-area py-6 max-w-3xl w-full mx-auto ${
+          paperStyle === 'ruled'
+            ? 'diary-paper-ruled pl-14 pr-5 sm:pl-16 sm:pr-8'
+            : paperStyle === 'ivory'
+              ? 'diary-paper-ivory px-4 sm:px-8'
+              : 'diary-paper-night px-4 sm:px-8'
+        }`}
+      >
         <EditorContent editor={editor} />
       </div>
 

@@ -325,10 +325,10 @@ export const LibraryPage: React.FC = () => {
             World II · Library
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium mt-1">
-            Personal Knowledge Library
+            Commonplace book
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Collect enduring notes, reading lists, research, and nested pages connected across your world.
+            Passages, questions, and fragments gathered beside the pages where they began.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

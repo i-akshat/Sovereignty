@@ -140,10 +140,10 @@ export const AtlasPage: React.FC = () => {
             World III · Atlas
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-medium mt-1">
-            Knowledge Constellation
+            Threads between ideas
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Physics-driven constellation of your journal entries, library notes, and studio projects. Drag nodes, scroll to zoom, or click to inspect.
+            A map of the notes, pages, and projects you have connected. Drag to wander, then open any marked place.
           </p>
         </div>
 

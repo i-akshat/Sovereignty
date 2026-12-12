@@ -4,10 +4,10 @@ import {
   DEFAULT_SETTINGS,
   db,
   getOrCreateSettings,
+  migrateEntryAtmosphereEncryption,
   requestPersistentStorage,
   updateSettings,
 } from '../db/database';
-import { seedSampleUniverseIfEmpty } from '../db/seed';
 import { createLocalVault, lockLocalVault, readVaultConfiguration, unlockLocalVault } from '../security/vault';
 import { VaultEntryScreen } from '../security/VaultEntryScreen';
 import type { UserSettings } from '../types/sovereignty';
@@ -35,6 +35,7 @@ interface UniverseContextValue {
   notify: (toast: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
   vaultState: 'loading' | 'setup' | 'locked' | 'unlocked';
+  beginVaultSetup: () => void;
   lockNow: () => void;
 }
 
@@ -62,10 +63,20 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const settings = await getOrCreateSettings();
         const vault = await readVaultConfiguration();
         await requestPersistentStorage();
-        if (mounted) setVaultState(vault || settings.vault ? 'locked' : 'setup');
+        // Opening a diary never requires a password. A key is only needed when
+        // the person previously chose to encrypt this device's journal.
+        if (mounted) {
+          const requiresPassphrase = Boolean(vault || settings.vault);
+          if (!requiresPassphrase) document.documentElement.dataset.vaultOpen = 'true';
+          setVaultState(requiresPassphrase ? 'locked' : 'unlocked');
+        }
       } catch (err) {
         console.error('Universe initialization failed:', err);
-        if (mounted) setVaultState('setup');
+        // A storage diagnostic should not turn the diary into an authentication wall.
+        if (mounted) {
+          document.documentElement.dataset.vaultOpen = 'true';
+          setVaultState('unlocked');
+        }
       } finally {
         if (mounted) setReady(true);
       }
@@ -76,7 +87,11 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const prepareUnlockedSession = useCallback(async () => {
-    await seedSampleUniverseIfEmpty();
+    try {
+      await migrateEntryAtmosphereEncryption();
+    } catch (error) {
+      console.error('Diary atmosphere encryption migration failed:', error);
+    }
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.vaultOpen = 'true';
     }
@@ -101,38 +116,25 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setVaultState('locked');
   }, []);
 
+  const beginVaultSetup = useCallback(() => {
+    if (!settings.vault) setVaultState('setup');
+  }, [settings.vault]);
+
   useEffect(() => {
-    if (vaultState !== 'unlocked') return;
+    if (vaultState !== 'unlocked' || !settings.vault) return;
     let idleTimer = 0;
-    let blurTimer = 0;
     const resetIdle = () => {
       window.clearTimeout(idleTimer);
-      idleTimer = window.setTimeout(lockNow, 15 * 60 * 1000);
+      idleTimer = window.setTimeout(lockNow, 30 * 60 * 1000);
     };
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') blurTimer = window.setTimeout(lockNow, 700);
-      else {
-        window.clearTimeout(blurTimer);
-        resetIdle();
-      }
-    };
-    const onBlur = () => { blurTimer = window.setTimeout(lockNow, 700); };
-    const onFocus = () => { window.clearTimeout(blurTimer); resetIdle(); };
     const events = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
     events.forEach((event) => window.addEventListener(event, resetIdle, { passive: true }));
-    document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('blur', onBlur);
-    window.addEventListener('focus', onFocus);
     resetIdle();
     return () => {
       window.clearTimeout(idleTimer);
-      window.clearTimeout(blurTimer);
       events.forEach((event) => window.removeEventListener(event, resetIdle));
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('blur', onBlur);
-      window.removeEventListener('focus', onFocus);
     };
-  }, [vaultState, lockNow]);
+  }, [vaultState, settings.vault, lockNow]);
 
   // Apply theme, accent, typography scale, and reduced-motion tokens to <html>
   useEffect(() => {
@@ -211,6 +213,7 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         notify,
         dismissToast,
         vaultState,
+        beginVaultSetup,
         lockNow,
       }}
     >

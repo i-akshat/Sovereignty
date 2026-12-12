@@ -128,6 +128,33 @@ export class SovereigntyDB extends Dexie {
       .upgrade(async (tx) => {
         await tx.table('recoveryDrafts').clear();
       });
+    this.version(5)
+      .stores({
+        journals: 'id, name, pinned, favorite, archived, updatedAt',
+        entries:
+          'id, journalId, entryDate, category, pinned, favorite, archived, milestone, visibility, updatedAt, *tags, *linkedIds',
+        collections: 'id, name, parentId, updatedAt',
+        docs: 'id, collectionId, parentDocId, kind, pinned, favorite, archived, visibility, updatedAt, *tags, *linkedIds',
+        projects: 'id, status, priority, deadline, updatedAt, *tags, *linkedIds',
+        tasks: 'id, projectId, status, priority, dueDate, isMilestone, updatedAt',
+        goals: 'id, horizon, completed, updatedAt',
+        links: 'id, sourceId, targetId, sourceType, targetType',
+        publications: 'id, visibilityMode, slug, exportedAt',
+        settings: 'id',
+        vaultStage: 'key, tableName',
+        recoveryDrafts: 'id, kind, itemId, savedAt',
+      })
+      .upgrade(async (tx) => {
+        // Add optional diary atmosphere fields without changing or discarding any prose.
+        // Legacy encrypted records keep their ciphertext; new values are rewrapped after unlock.
+        await tx.table('entries').toCollection().modify((entry: Record<string, unknown>) => {
+          if (typeof entry.weather !== 'string') entry.weather = '';
+          if (typeof entry.location !== 'string') entry.location = '';
+          if (!['morning', 'afternoon', 'evening', 'midnight'].includes(String(entry.timeOfDay))) {
+            entry.timeOfDay = 'evening';
+          }
+        });
+      });
   }
 }
 
@@ -152,6 +179,30 @@ export async function updateSettings(patch: Partial<UserSettings>): Promise<User
   const merged = UserSettingsSchema.parse({ ...current, ...patch, id: 'user-settings' });
   await db.settings.put(merged);
   return merged;
+}
+
+const ATMOSPHERE_ENCRYPTION_MIGRATION_KEY = 'sovereignty:migration:entry-atmosphere-encryption-v1';
+
+/**
+ * Rewrites existing entries once after vault unlock so weather and place fields
+ * added before they were classified as protected are moved into the encrypted payload.
+ */
+export async function migrateEntryAtmosphereEncryption(): Promise<void> {
+  if (!getActiveVaultKey()) return;
+  try {
+    if (window.localStorage.getItem(ATMOSPHERE_ENCRYPTION_MIGRATION_KEY) === 'complete') return;
+  } catch {
+    // If local storage is unavailable, the safe migration can still run for this session.
+  }
+
+  const entries = await db.entries.toArray();
+  if (entries.length > 0) await db.entries.bulkPut(entries);
+
+  try {
+    window.localStorage.setItem(ATMOSPHERE_ENCRYPTION_MIGRATION_KEY, 'complete');
+  } catch {
+    // Retrying on a future unlock is safe if the marker cannot be written.
+  }
 }
 
 /** Read/merge/put keeps encrypted records compatible with async Web Crypto transforms. */
@@ -348,6 +399,9 @@ export async function createValidatedEntry(
     entryDate: input.entryDate ?? todayIsoDate(),
     category: input.category ?? 'Reflection',
     mood: input.mood ?? null,
+    weather: input.weather ?? '',
+    location: input.location ?? '',
+    timeOfDay: input.timeOfDay ?? 'evening',
     vaulted: input.vaulted ?? false,
     tags: input.tags ?? [],
     templateId: input.templateId,

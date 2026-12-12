@@ -14,10 +14,10 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icons/icon-192.svg', 'icons/icon-512.svg', '404.html'],
       manifest: {
-        name: 'Sovereignty — The Personal Universe',
+        name: 'Sovereignty — Private Diary',
         short_name: 'Sovereignty',
         description:
-          'A privacy-first, local-first personal digital universe for journaling, knowledge, memory, and creation.',
+          'A private-first local diary for writing, memory, and carefully chosen public pages.',
         theme_color: '#111114',
         background_color: '#111114',
         display: 'standalone',

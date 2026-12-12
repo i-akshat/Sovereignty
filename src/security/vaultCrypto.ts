@@ -10,7 +10,7 @@ const CHECK_TEXT = 'Sovereignty local vault · v1';
 
 const PROTECTED_FIELDS: Record<string, readonly string[]> = {
   journals: ['name', 'description', 'icon', 'accentColor'],
-  entries: ['title', 'contentHtml', 'contentText', 'excerpt', 'category', 'mood', 'vaulted', 'tags', 'templateId', 'unlistedSlug', 'linkedIds', 'attachments'],
+  entries: ['title', 'contentHtml', 'contentText', 'excerpt', 'category', 'mood', 'weather', 'location', 'timeOfDay', 'vaulted', 'tags', 'templateId', 'unlistedSlug', 'linkedIds', 'attachments'],
   collections: ['name', 'description', 'icon', 'accentColor'],
   docs: ['title', 'contentHtml', 'contentText', 'tags', 'properties', 'unlistedSlug', 'linkedIds', 'attachments', 'sourceUrl'],
   projects: ['title', 'description', 'goal', 'accentColor', 'tags', 'linkedIds', 'notesHtml'],

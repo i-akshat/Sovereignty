@@ -179,10 +179,10 @@ export const StudioPage: React.FC = () => {
             World V · Studio
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium mt-1">
-            Projects, Goals &amp; Craft
+            Work that grows beside you.
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Shape ambitions into calm milestones, tasks, and enduring creative work.
+            Keep the things you mean to make close, without turning them into a race.
           </p>
         </div>
 

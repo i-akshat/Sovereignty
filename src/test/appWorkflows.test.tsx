@@ -1,34 +1,49 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../App';
 import { db } from '../db/database';
-import { lockLocalVault } from '../security/vault';
-import { setVaultRequired } from '../security/vaultCrypto';
+import { setActiveVaultKey, setVaultRequired } from '../security/vaultCrypto';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+afterAll(() => {
+  // ScrollTrigger owns a global sync timer; stop it before jsdom tears down RAF.
+  ScrollTrigger.disable(false, true);
+});
 
 describe('Sovereignty End-to-End Component Workflows', () => {
   beforeEach(async () => {
-    lockLocalVault();
+    setActiveVaultKey(null);
+    setVaultRequired(false);
     await db.delete();
     await db.open();
-    setVaultRequired(false);
     window.history.pushState({}, '', '/');
   });
 
-  it('renders Personal Home with seeded sample universe and allows theme & reduced-motion updates', async () => {
-    render(<App />);
-    await createTestKey();
+  async function dismissOpening(user: ReturnType<typeof userEvent.setup>) {
+    const openBtn = await screen.findByRole('button', { name: /Open your journal/i }).catch(() => null);
+    if (openBtn) {
+      await user.click(openBtn);
+    }
     await waitFor(() => {
-      expect(screen.getByText(/Welcome back/i)).toBeInTheDocument();
-      expect(screen.getByText(/A few pages to get you started/i)).toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: /Entering Sovereignty/i })).not.toBeInTheDocument();
+    });
+  }
+
+  it('opens straight into the Sanctuary with no password gate and persists theme & reduced-motion updates', async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    await dismissOpening(user);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /For the days/i })).toBeInTheDocument();
     });
 
-    const user = userEvent.setup();
     const prefsLinks = screen.getAllByRole('link', { name: /Preferences/i });
     await user.click(prefsLinks[0]);
 
     await waitFor(() => {
-      expect(screen.getByText(/Universe Preferences/i)).toBeInTheDocument();
+      expect(screen.getByText(/Diary Preferences/i)).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('button', { name: /Warm Parchment/i }));
@@ -43,14 +58,15 @@ describe('Sovereignty End-to-End Component Workflows', () => {
     });
   });
 
-  it('opens Quick Capture and saves a new Studio task', async () => {
+  it('opens Quick Capture and saves a new Studio task without requiring a passphrase', async () => {
     render(<App />);
-    await createTestKey();
+    const user = userEvent.setup();
+    await dismissOpening(user);
+
     await waitFor(() => {
-      expect(screen.getByText(/Welcome back/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /For the days/i })).toBeInTheDocument();
     });
 
-    const user = userEvent.setup();
     const captureButtons = screen.getAllByRole('button', { name: /Quick Capture/i });
     await user.click(captureButtons[0]);
 
@@ -60,7 +76,7 @@ describe('Sovereignty End-to-End Component Workflows', () => {
 
     await user.click(screen.getByRole('button', { name: /Studio Task/i }));
     await user.type(screen.getByPlaceholderText(/What needs doing/i), 'Bind autumn essays');
-    await user.click(screen.getByRole('button', { name: /Save Locally/i }));
+    await user.click(screen.getByRole('button', { name: 'Keep this' }));
 
     await waitFor(async () => {
       const tasks = await db.tasks.toArray();
@@ -68,13 +84,3 @@ describe('Sovereignty End-to-End Component Workflows', () => {
     });
   });
 });
-
-async function createTestKey() {
-  const user = userEvent.setup();
-  await screen.findByRole('heading', { name: /Set your journal key/i });
-  await user.type(screen.getByLabelText(/Create passphrase/i), 'A quiet test passphrase');
-  await user.type(screen.getByLabelText(/Repeat passphrase/i), 'A quiet test passphrase');
-  await user.click(screen.getByLabelText(/forgotten passphrase cannot be recovered/i));
-  await user.click(screen.getByRole('button', { name: /Seal this journal/i }));
-  await waitFor(() => expect(screen.getByText(/Welcome back/i)).toBeInTheDocument(), { timeout: 15000 });
-}

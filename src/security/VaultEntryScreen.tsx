@@ -58,8 +58,8 @@ export const VaultEntryScreen: React.FC<VaultEntryScreenProps> = ({ mode, onUnlo
         </h1>
         <p className="vault-entry-copy">
           {setup
-            ? 'Choose a passphrase that belongs only to you. It stays on this device; there is no account and no recovery service.'
-            : 'Enter your local passphrase to return to your writing.'}
+            ? 'Add optional passphrase encryption to this device. Your diary opens without a password unless you choose this extra protection.'
+            : 'This diary was encrypted on this device. Enter its passphrase to open it.'}
         </p>
 
         <form className="vault-entry-form" onSubmit={submit}>
@@ -118,8 +118,8 @@ export const VaultEntryScreen: React.FC<VaultEntryScreenProps> = ({ mode, onUnlo
         </form>
 
         <div className="vault-local-note">
-          <strong>No account. No server.</strong>
-          <span>Words, titles, tags, and attachments are encrypted on this device with AES-GCM. Dates and a small amount of structure stay visible so the archive can sort quickly. A hostile script running in this browser could still read pages while they are open.</span>
+          <strong>{setup ? 'Optional protection. No account.' : 'Encrypted on this device.'}</strong>
+          <span>{setup ? 'Without this extra key, your private pages remain on this device and are not sent anywhere. You can keep writing without setting a passphrase.' : 'Words, titles, tags, and attachments are encrypted here with AES-GCM. A hostile script running in this browser could still read pages while they are open.'}</span>
         </div>
       </section>
     </main>

@@ -102,11 +102,11 @@ export const SearchModal: React.FC = () => {
     <Modal
       open={searchOpen}
       onClose={() => setSearchOpen(false)}
-      title="Search Your Universe"
-      subtitle="Instant local search across journals, notes, tags, dates, projects, and tasks"
+      title="Find something you kept"
+      subtitle="Search journal pages, notes, tags, dates, and plans on this device."
       maxWidth="max-w-2xl"
     >
-      <div className="space-y-4">
+      <div className="search-workbench space-y-4">
         <div className="relative flex items-center">
           <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 pointer-events-none" />
           <input

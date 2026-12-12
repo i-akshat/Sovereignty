@@ -1,35 +1,36 @@
 # Sovereignty
 
-**A private journal and personal archive that belongs to you.** Sovereignty brings daily writing, collected notes, memories, and ongoing projects into one calm workspace. It runs locally in your browser, with no account, paid backend, or API key.
+**A private-first diary that belongs to you.** Sovereignty is a place to write daily pages, keep memories, and choose which entries to share. It runs locally in your browser, with no account, backend, or API key. A new diary opens without an app password; on-device encryption is optional.
 
 ## The workspace
 
-1. **Journal** — Keep separate notebooks, write in the rich editor, use one of 11 editable templates, and organize pages with dates, moods, tags, milestones, attachments, and links. Writing saves locally as you go, with encrypted recovery for interrupted drafts.
+1. **Diary** — Keep separate notebooks, write in the rich editor, use one of 11 editable templates, and organize pages with dates, moods, tags, milestones, attachments, and links. Writing saves locally as you go, with recovery for interrupted drafts.
 2. **Library** — Collect reading, research, ideas, and documents in nested collections. Add tags, properties, files, and links between related items.
 3. **Atlas** — Explore connections between everyday journal pages, library notes, and projects in a keyboard-browsable ECharts graph or searchable index.
 4. **Archive** — Revisit the calendar, anniversaries, writing cadence, and a scroll-driven Three.js river of memory. Keepsake pages remain outside the everyday archive.
 5. **Studio** — Keep projects, goals, milestones, and tasks together with List, Board, Timeline, Deadlines, and Goals views.
 6. **Insights** — Read private writing rhythms, mood patterns, recurring tags, and a year in review. Save the annual summary as a shareable SVG that contains aggregate counts, never entry text.
-7. **Keepsakes** — Move selected pages into a quieter room. They disappear from everyday search, timeline, and public exports, and remain encrypted with your journal.
+7. **Keepsakes** — Move selected pages into a quieter room. They disappear from everyday search, timeline, and public exports.
+
+8. **Public pages** — Mark individual entries Public to collect them in this device’s reader. Export a standalone HTML edition to host or share. The app never uploads pages automatically.
 
 ## A writing place, not a dashboard
 
-- The home page centers today's writing, recent pages, and your notebooks. A single persistent Three.js canvas carries the home desk, Observatory, Archive, and Insights scenes.
-- The archive and annual review use GSAP ScrollTrigger, with Lenis smooth scrolling synced to the GSAP ticker. Both defer to the reduced-motion setting and operating system preference.
-- A hand-written GLSL atmosphere shifts gently with theme and pointer position. The Three.js scenes use instanced geometry, measured lighting, low-power rendering, and static layouts when WebGL is unavailable or disabled.
+- The home page centers today's writing, recent pages, and your notebooks. A persistent React Three Fiber canvas hosts the Three.js desk and memory scenes; the opening and page scroll choreograph the camera and diary cover.
+- GSAP ScrollTrigger drives the scene and editorial sections, with Lenis smooth scrolling synced to the GSAP ticker. Motion respects the reduced-motion setting and operating system preference.
+- A hand-written GLSL atmosphere shifts gently with theme and pointer position. Scene quality adapts to device performance, with static layouts when WebGL is unavailable or disabled.
 - Apache ECharts is used for the Atlas and personal writing history, with the specific chart modules loaded only when those views are opened.
 - Warm paper and ink themes, five muted accent colors, and bundled Newsreader, Cormorant Garamond, Inter, and JetBrains Mono type support offline reading and writing.
 - Search, quick capture, keyboard shortcuts, adjustable home sections, focus mode, and mobile thumb navigation keep common actions close.
+- The visual language pairs tactile editorial paper and marked-up writing surfaces with a luminous, spatial diary scene. Custom UI compositions take cues from Redquill, Xenolex, React Bits, Kokonut UI, and Watermelon UI; no template is copied wholesale.
 
-## Your local key and its limits
+## Privacy and sharing
 
-- On first use, create a local passphrase. Sovereignty derives an AES-256-GCM key with PBKDF2-HMAC-SHA-256 (600,000 iterations) through Web Crypto. The passphrase and derived key are never sent to a server; the active key stays in memory while the journal is open.
-- Private fields are encrypted in IndexedDB. Record IDs, dates, and enough structure for sorting and navigation remain readable on this device. The first setup stages encrypted copies before replacing old records, so an interrupted migration leaves the original pages intact.
-- The journal locks when the tab or window loses focus, when the page is hidden, after 15 minutes without activity, or when you lock it yourself.
-- A forgotten journal passphrase cannot be recovered. Create a separate sealed backup and keep its passphrase somewhere you control. **Readable JSON exports are unencrypted** and should be stored like a document containing your journal.
-- This protects stored browser data while locked. It cannot protect pages from malicious code or an extension running in the same browser, someone using the device while the journal is open, or data exposed by a compromised device. No server stores or recovers your key.
-- The app works offline as a Progressive Web App. Its service worker caches application files, not the private IndexedDB contents. Browser storage can still be cleared by the browser or operating system; back up before clearing site data or moving to another device.
-- Static publishing requires choosing the items to export. Vaulted pages are excluded. Unlisted editions use an unguessable URL and are not password protected.
+- Entries are private by default and stored in this browser’s IndexedDB. A new diary needs no account and no main-app password. Local browser storage is not encrypted unless you enable optional encryption in Preferences.
+- Optional encryption uses Web Crypto AES-GCM and PBKDF2. Only an encrypted diary asks for its existing passphrase when reopened. A lost passphrase cannot be recovered.
+- “Public” makes an entry visible in the local reader and eligible for a static export. To let anyone reach it online, export the HTML edition and host or send that file yourself. Sovereignty does not publish it for you.
+- “Unlisted” export names are difficult to guess, not protected by authentication. An unlisted static page can be read by anyone who obtains the file or URL.
+- The app works offline as a Progressive Web App. Its service worker caches application files, not journal contents. Back up before clearing browser data or moving to another device.
 
 ## Develop
 
@@ -44,13 +45,20 @@ npm run build        # Production bundle in dist/
 
 ## Release and deployment
 
-The current package version is **1.4.0**. GitHub Actions builds the npm package and container image when a version tag is published; GitHub Pages deploys from `main`.
+The current package version is **2.0.0**. Pushing to `main` runs the test/build pipeline, deploys GitHub Pages, and publishes the package and container image. Version tags also trigger the package workflow.
 
 - GitHub Pages: <https://i-akshat.github.io/Sovereignty/>
 - Container image: `ghcr.io/i-akshat/sovereignty`
 - npm package: `@i-akshat/sovereignty` on GitHub Packages
 
-See [CHANGELOG.md](CHANGELOG.md) for this release's changes and [BUILD_STATUS.md](BUILD_STATUS.md) for the local verification record.
+See [CHANGELOG.md](CHANGELOG.md) for release notes and [BUILD_STATUS.md](BUILD_STATUS.md) for the latest local verification record.
+
+## Design and technology references
+
+- [React Three Fiber](https://github.com/pmndrs/react-three-fiber) and [ShaderGradient](https://github.com/ruucm/shadergradient) informed the stateful Three.js scene and authored shader atmosphere.
+- [Apache ECharts](https://echarts.apache.org/) powers the writing and connection charts.
+- [React Bits](https://reactbits.dev/), [Kokonut UI](https://kokonutui.com/), and [Watermelon UI](https://ui.watermelon.sh/) informed interaction and page-composition choices.
+- [Xenolex](https://xenolex.netlify.app/) and [Redquill](https://redquilll.netlify.app/) informed the spatial opening and tactile editorial writing surfaces.
 
 ## License
 

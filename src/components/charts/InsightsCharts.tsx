@@ -9,14 +9,14 @@ import type { JournalEntry, UserSettings } from '../../types/sovereignty';
 echarts.use([BarChart, LineChart, AriaComponent, GridComponent, TooltipComponent, CanvasRenderer]);
 
 const MOODS = [
-  ['calm', 'Calm', '#a7ad9b'],
-  ['bright', 'Bright', '#d6a36b'],
-  ['grateful', 'Grateful', '#b8bb8a'],
-  ['tender', 'Tender', '#c58f81'],
-  ['anxious', 'Anxious', '#a5937f'],
-  ['heavy', 'Heavy', '#7c8181'],
-  ['hopeful', 'Hopeful', '#c8aa78'],
-  ['mixed', 'Mixed', '#a98770'],
+  ['calm', 'Calm', '#7d8a69'],
+  ['bright', 'Bright', '#c67543'],
+  ['grateful', 'Grateful', '#a0a05f'],
+  ['tender', 'Tender', '#b86658'],
+  ['anxious', 'Anxious', '#a18455'],
+  ['heavy', 'Heavy', '#74716d'],
+  ['hopeful', 'Hopeful', '#b3924f'],
+  ['mixed', 'Mixed', '#9b7663'],
 ] as const;
 
 interface InsightsChartsProps {
@@ -82,8 +82,10 @@ export const InsightsCharts: React.FC<InsightsChartsProps> = ({ entries, theme, 
     const activity = activityChart.current;
     if (!mood || !activity) return;
     const dark = theme === 'dark';
-    const text = dark ? '#c1c5b9' : '#5d655d';
-    const grid = dark ? 'rgba(224,231,218,0.11)' : 'rgba(37,42,37,0.10)';
+    const text = dark ? '#c8bba8' : '#665746';
+    const grid = dark ? 'rgba(241,232,217,0.12)' : 'rgba(51,37,25,0.12)';
+    const chartInk = dark ? '#f1e8d9' : '#4d4034';
+    const chartAccent = dark ? '#e2745d' : '#a92d1e';
     const animation = !reducedMotion;
     mood.setOption({
       backgroundColor: 'transparent',
@@ -93,7 +95,7 @@ export const InsightsCharts: React.FC<InsightsChartsProps> = ({ entries, theme, 
       grid: { left: 76, right: 20, top: 6, bottom: 8, containLabel: true },
       xAxis: { type: 'value', minInterval: 1, axisLabel: { color: text, fontSize: 10 }, splitLine: { lineStyle: { color: grid, type: 'dashed' } } },
       yAxis: { type: 'category', data: [...MOODS].reverse().map(([, label]) => label), axisLabel: { color: text, fontSize: 11 }, axisLine: { show: false }, axisTick: { show: false } },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: dark ? '#1b241e' : '#fbfaf5', borderColor: '#bd8b6e', textStyle: { color: dark ? '#efeee6' : '#252a25' }, formatter: (params: unknown) => {
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: dark ? '#2b221a' : '#fff9ed', borderColor: chartAccent, textStyle: { color: chartInk }, formatter: (params: unknown) => {
         const item = Array.isArray(params) ? params[0] as { axisValue?: string; value?: number } : null;
         return item ? `${item.axisValue}<br/><strong>${Number(item.value ?? 0)} ${Number(item.value) === 1 ? 'page' : 'pages'}</strong>` : '';
       } },
@@ -107,12 +109,12 @@ export const InsightsCharts: React.FC<InsightsChartsProps> = ({ entries, theme, 
       grid: { left: 34, right: 14, top: 14, bottom: 26, containLabel: true },
       xAxis: { type: 'category', data: aggregates.series.map((item) => item.label), axisLabel: { color: text, fontSize: 10, interval: 0 }, axisLine: { lineStyle: { color: grid } }, axisTick: { show: false } },
       yAxis: { type: 'value', minInterval: 1, axisLabel: { color: text, fontSize: 10 }, axisLine: { show: false }, splitLine: { lineStyle: { color: grid, type: 'dashed' } } },
-      tooltip: { trigger: 'axis', backgroundColor: dark ? '#1b241e' : '#fbfaf5', borderColor: '#bd8b6e', textStyle: { color: dark ? '#efeee6' : '#252a25' }, formatter: (params: unknown) => {
+      tooltip: { trigger: 'axis', backgroundColor: dark ? '#2b221a' : '#fff9ed', borderColor: chartAccent, textStyle: { color: chartInk }, formatter: (params: unknown) => {
         const item = Array.isArray(params) ? params[0] as { dataIndex?: number; value?: number } : null;
         const month = item?.dataIndex === undefined ? undefined : aggregates.series[item.dataIndex];
         return month ? `${month.detail}<br/><strong>${Number(item?.value ?? 0)} ${Number(item?.value) === 1 ? 'page' : 'pages'}</strong>` : '';
       } },
-      series: [{ type: 'line', smooth: 0.22, symbol: 'circle', symbolSize: 6, lineStyle: { color: '#bd8b6e', width: 2 }, itemStyle: { color: '#bd8b6e', borderColor: dark ? '#20251f' : '#f5f1e7', borderWidth: 2 }, areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(189,139,110,0.23)' }, { offset: 1, color: 'rgba(189,139,110,0.015)' }] } }, data: aggregates.series.map((item) => item.entries) }],
+      series: [{ type: 'line', smooth: 0.22, symbol: 'circle', symbolSize: 6, lineStyle: { color: chartAccent, width: 2 }, itemStyle: { color: chartAccent, borderColor: dark ? '#211a14' : '#fbf5e9', borderWidth: 2 }, areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: dark ? 'rgba(213,76,53,0.22)' : 'rgba(193,58,39,0.18)' }, { offset: 1, color: 'rgba(193,58,39,0.012)' }] } }, data: aggregates.series.map((item) => item.entries) }],
     } satisfies EChartsOption, { notMerge: true, lazyUpdate: true });
   }, [aggregates, theme, reducedMotion]);
 

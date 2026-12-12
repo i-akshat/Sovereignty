@@ -24,6 +24,8 @@ interface SceneStore {
   textures: number;
   memoryProgress: number;
   insightProgress: number;
+  homeScroll: number;
+  openingProgress: number;
   setPlace: (place: ScenePlace) => void;
   setMood: (mood: SceneMood) => void;
   setTimeOfDay: (time: SceneTime) => void;
@@ -38,6 +40,8 @@ interface SceneStore {
   setPerformance: (metrics: Pick<SceneStore, 'fps' | 'drawCalls' | 'triangles' | 'geometries' | 'textures'>) => void;
   setMemoryProgress: (progress: number) => void;
   setInsightProgress: (progress: number) => void;
+  setHomeScroll: (progress: number) => void;
+  setOpeningProgress: (progress: number) => void;
 }
 
 export const useSceneStore = create<SceneStore>((set) => ({
@@ -59,6 +63,8 @@ export const useSceneStore = create<SceneStore>((set) => ({
   textures: 0,
   memoryProgress: 0,
   insightProgress: 0,
+  homeScroll: 0,
+  openingProgress: 0,
   setPlace: (place) => set({ place }),
   setMood: (mood) => set({ mood }),
   setTimeOfDay: (timeOfDay) => set({ timeOfDay }),
@@ -73,6 +79,8 @@ export const useSceneStore = create<SceneStore>((set) => ({
   setPerformance: (metrics) => set(metrics),
   setMemoryProgress: (memoryProgress) => set({ memoryProgress }),
   setInsightProgress: (insightProgress) => set({ insightProgress }),
+  setHomeScroll: (homeScroll) => set({ homeScroll }),
+  setOpeningProgress: (openingProgress) => set({ openingProgress }),
 }));
 
 export function scenePlaceForPath(pathname: string): ScenePlace {

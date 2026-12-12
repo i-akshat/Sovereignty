@@ -47,7 +47,7 @@ const QUALITY_OPTIONS = [
 ] as const;
 
 export const SettingsPage: React.FC = () => {
-  const { settings, updateUserSettings, notify, lockNow } = useUniverse();
+  const { settings, updateUserSettings, notify, lockNow, beginVaultSetup } = useUniverse();
   const fps = useSceneStore((state) => state.fps);
   const drawCalls = useSceneStore((state) => state.drawCalls);
   const triangles = useSceneStore((state) => state.triangles);
@@ -163,13 +163,13 @@ export const SettingsPage: React.FC = () => {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
       <div className="border-b border-[var(--border-subtle)] pb-5">
         <div className="text-xs uppercase tracking-[0.16em] text-[var(--accent-strong)]">
-          Personalization &amp; Vault
+          Your diary
         </div>
         <h1 className="font-editorial text-3xl sm:text-4xl font-medium mt-1">
-          Universe Preferences
+          Diary preferences
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">
-          Shape the atmosphere, reading ergonomics, spatial settings, and local backup safety of your workspace.
+          Set the feel of your pages, keep a copy of your writing, and choose what becomes public.
         </p>
       </div>
 
@@ -208,11 +208,19 @@ export const SettingsPage: React.FC = () => {
         <div className="flex items-start gap-3">
           <LockKeyhole className="w-5 h-5 mt-0.5 text-[var(--accent)]" />
           <div>
-            <h2 className="font-editorial text-xl font-medium">Your local key</h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-1">The key is held in memory only while this journal is open. It locks when this tab is hidden or after 15 minutes without activity.</p>
+            <h2 className="font-editorial text-xl font-medium">On-device privacy</h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">
+              {settings.vault
+                ? 'Your local diary is encrypted. It stays open while you write and locks after 30 minutes of inactivity.'
+                : 'No account or app password. Pages stay in this browser; public pages enter the local reader. Export a standalone HTML edition to share them. Local browser storage is not encrypted unless you enable encryption here.'}
+            </p>
           </div>
         </div>
-        <Button variant="secondary" onClick={lockNow}>Lock this journal</Button>
+        {settings.vault ? (
+          <Button variant="secondary" onClick={lockNow}>Lock encrypted diary</Button>
+        ) : (
+          <Button variant="secondary" onClick={beginVaultSetup}>Add optional encryption</Button>
+        )}
       </Card>
 
       <Card className="vault-settings-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

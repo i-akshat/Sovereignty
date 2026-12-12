@@ -95,8 +95,8 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
     if (!chart) return;
 
     const isDark = theme === 'dark';
-    const labelColor = isDark ? '#efeee6' : '#252a25';
-    const edgeColor = isDark ? 'rgba(189, 139, 110, 0.32)' : 'rgba(153, 94, 73, 0.34)';
+    const labelColor = isDark ? '#f1e8d9' : '#4d4034';
+    const edgeColor = isDark ? 'rgba(218, 157, 103, 0.34)' : 'rgba(103, 73, 45, 0.24)';
 
     const option: EChartsOption = {
       backgroundColor: 'transparent',
@@ -107,8 +107,8 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
       },
       tooltip: {
         trigger: 'item',
-        backgroundColor: isDark ? '#1b241e' : '#fbfaf5',
-        borderColor: isDark ? 'rgba(189,139,110,0.38)' : 'rgba(153,94,73,0.35)',
+        backgroundColor: isDark ? '#2b221a' : '#fff9ed',
+        borderColor: isDark ? 'rgba(213,76,53,0.48)' : 'rgba(169,45,30,0.38)',
         textStyle: { color: labelColor, fontSize: 12 },
         formatter: (params: unknown) => {
           const p = params as { dataType?: string; data?: { name?: string; subtitle?: string; labelText?: string } };
@@ -135,12 +135,12 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
           animation: !reducedMotion,
           emphasis: {
             focus: 'adjacency',
-            lineStyle: { width: 2.5, color: '#d5a48a' },
+            lineStyle: { width: 2.5, color: isDark ? '#e2745d' : '#a92d1e' },
           },
           categories: [
-            { name: 'Journal Entries', itemStyle: { color: '#bd8b6e' } },
-            { name: 'Library Notes', itemStyle: { color: '#84a1b1' } },
-            { name: 'Studio Projects', itemStyle: { color: '#91a582' } },
+            { name: 'Journal Entries', itemStyle: { color: isDark ? '#e2745d' : '#bd3926' } },
+            { name: 'Library Notes', itemStyle: { color: isDark ? '#a7bc91' : '#59734f' } },
+            { name: 'Studio Projects', itemStyle: { color: isDark ? '#d0ad70' : '#9b753b' } },
           ],
           force: {
             repulsion: 260,
@@ -156,13 +156,14 @@ export const AtlasGraphChart: React.FC<AtlasGraphChartProps> = ({
               category: CATEGORY_INDEX[n.type],
               symbolSize: Math.min(36, 17 + n.degree * 4),
               itemStyle: {
-                borderColor: isDark ? '#101512' : '#f7f5ee',
+                borderColor: isDark ? '#17120e' : '#fbf5e9',
                 borderWidth: 1.5,
               },
               label: {
                 show: true,
                 position: 'bottom',
                 color: labelColor,
+                fontFamily: 'Newsreader Variable, Georgia, serif',
                 fontSize: 11,
                 formatter: (val: { name: string }) =>
                   val.name.length > 22 ? `${val.name.slice(0, 20)}…` : val.name,

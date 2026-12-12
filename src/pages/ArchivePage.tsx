@@ -164,10 +164,10 @@ export const ArchivePage: React.FC = () => {
             World IV · Archive
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium mt-1">
-            Memory &amp; Time
+            The years, in their own order.
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Revisit your past seasons through calendars, chronological timelines, and anniversaries.
+            Find your way back to a date, a season, or one small detail worth keeping.
           </p>
         </div>
 

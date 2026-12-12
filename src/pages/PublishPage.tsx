@@ -122,10 +122,10 @@ export const PublishPage: React.FC = () => {
           Governance &amp; Publishing
         </div>
         <h1 className="font-editorial text-3xl sm:text-4xl font-medium mt-1">
-          Privacy, Visibility &amp; Static Publishing
+          What leaves this notebook
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-2xl">
-          Everything you write in Sovereignty stays private in your browser by default. Nothing is ever uploaded or bundled automatically.
+          Your writing stays on this device unless you choose to make an edition. Nothing is uploaded or shared automatically.
         </p>
       </div>
 

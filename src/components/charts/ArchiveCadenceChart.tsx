@@ -87,8 +87,10 @@ export const ArchiveCadenceChart: React.FC<ArchiveCadenceChartProps> = ({
     if (!chart) return;
 
     const isDark = theme === 'dark';
-    const textColor = isDark ? '#b8beb4' : '#5d655d';
-    const splitLine = isDark ? 'rgba(224,231,218,0.11)' : 'rgba(37,42,37,0.09)';
+    const textColor = isDark ? '#c8bba8' : '#665746';
+    const splitLine = isDark ? 'rgba(241,232,217,0.12)' : 'rgba(51,37,25,0.12)';
+    const chartInk = isDark ? '#f1e8d9' : '#4d4034';
+    const chartAccent = isDark ? '#e2745d' : '#a92d1e';
     const values = months.map((month) => month[measure]);
     const total = values.reduce((sum, value) => sum + value, 0);
     const unit = measure === 'entries' ? 'pages' : 'words';
@@ -105,9 +107,9 @@ export const ArchiveCadenceChart: React.FC<ArchiveCadenceChartProps> = ({
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        backgroundColor: isDark ? '#1b241e' : '#fbfaf5',
-        borderColor: isDark ? 'rgba(189,139,110,0.38)' : 'rgba(153,94,73,0.35)',
-        textStyle: { color: isDark ? '#efeee6' : '#252a25', fontSize: 12 },
+        backgroundColor: isDark ? '#2b221a' : '#fff9ed',
+        borderColor: isDark ? 'rgba(213,76,53,0.48)' : 'rgba(169,45,30,0.38)',
+        textStyle: { color: chartInk, fontSize: 12 },
         formatter: (params: unknown) => {
           const point = Array.isArray(params) ? params[0] as { dataIndex?: number; value?: number } : null;
           const month = point?.dataIndex === undefined ? undefined : months[point.dataIndex];
@@ -139,9 +141,9 @@ export const ArchiveCadenceChart: React.FC<ArchiveCadenceChartProps> = ({
           type: 'bar',
           barMaxWidth: 30,
           showBackground: true,
-          backgroundStyle: { color: isDark ? 'rgba(224,231,218,0.035)' : 'rgba(37,42,37,0.035)', borderRadius: [3, 3, 0, 0] },
-          itemStyle: { color: '#bd8b6e', borderRadius: [3, 3, 0, 0] },
-          emphasis: { itemStyle: { color: '#d5a48a' } },
+          backgroundStyle: { color: isDark ? 'rgba(241,232,217,0.035)' : 'rgba(51,37,25,0.035)', borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: chartAccent, borderRadius: [3, 3, 0, 0] },
+          emphasis: { itemStyle: { color: isDark ? '#f08a6f' : '#c13a27' } },
           data: values,
         },
       ],

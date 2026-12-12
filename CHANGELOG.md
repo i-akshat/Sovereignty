@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.0.0 · 2026-12-12
+
+### Diary first
+
+- Removed the required first-run password screen. New diaries open directly, save to local IndexedDB, and keep entries private by default.
+- Made on-device encryption an explicit optional setting. Existing encrypted diaries remain protected by their existing key.
+- Added a dedicated local public reader and a clarified HTML export flow. Public entries are never uploaded automatically.
+- Reordered the workspace around Today, Diary, Calendar, Reflections, and Public, with projects and knowledge tools under secondary navigation.
+- Reworked the writing room, archive, spatial scenes, and 3D opening around a tactile editorial paper-and-ink direction.
+- Added a real readiness-based first-open sequence with a skip path, scroll-led home camera choreography, and optional free orbit.
+- Added an additive Dexie v5 migration for entry weather, location, and time-of-day fields, including re-encryption for diaries with optional encryption enabled.
+
+### Reference-led interface
+
+- Continued the React Three Fiber / Three.js, custom GLSL, GSAP ScrollTrigger, and Lenis scene stack.
+- Refined Apache ECharts archive, insight, and connection views. React Bits, Kokonut UI, Watermelon UI, Redquill, and Xenolex informed interaction and visual composition.
+
+### Release checks
+
+- `npm run lint` passed.
+- `npm test` passed: 13 tests across 3 files.
+- `npm run build` passed. The Three.js vendor chunk remains about 1.15 MB minified.
+- Playwright was attempted; this environment lacks its Chromium binary and cannot resolve the official browser download host, so visual/E2E coverage could not run here.
+
 ## 1.4.0 · 2026-12-12
 
 ### A private journal

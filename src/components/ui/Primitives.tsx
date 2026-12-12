@@ -43,7 +43,7 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   return (
-    <button className={`${base} ${variants[variant]} ${sizes[size]} ${className}`} {...rest}>
+    <button className={`folio-button ${base} ${variants[variant]} ${sizes[size]} ${className}`} {...rest}>
       {children}
     </button>
   );
@@ -58,7 +58,7 @@ export const Card: React.FC<{
   return (
     <Interactive
       onClick={onClick}
-      className={`text-left w-full rounded-[var(--radius-md)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] transition-all ${
+      className={`folio-card text-left w-full rounded-[var(--radius-md)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] transition-all ${
         onClick
           ? 'cursor-pointer hover:border-[var(--border-strong)] hover:-translate-y-0.5'
           : ''
@@ -118,10 +118,11 @@ export const Modal: React.FC<{
   open: boolean;
   onClose: () => void;
   title: string;
+  ariaLabel?: string;
   subtitle?: string;
   maxWidth?: string;
   children: React.ReactNode;
-}> = ({ open, onClose, title, subtitle, maxWidth = 'max-w-xl', children }) => {
+}> = ({ open, onClose, title, ariaLabel, subtitle, maxWidth = 'max-w-xl', children }) => {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -138,7 +139,7 @@ export const Modal: React.FC<{
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-label={title}
+      aria-label={ariaLabel ?? title}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -210,8 +211,8 @@ export const EmptyState: React.FC<{
   description: string;
   action?: React.ReactNode;
 }> = ({ icon, title, description, action }) => (
-  <div className="flex flex-col items-center justify-center text-center px-6 py-12 rounded-[var(--radius-lg)] border border-dashed border-[var(--border-medium)] bg-[var(--bg-elevated)]/50">
-    <div className="w-11 h-11 rounded-full bg-[var(--accent-soft)] text-[var(--accent-strong)] flex items-center justify-center mb-3.5">
+  <div className="folio-empty flex flex-col items-center justify-center text-center px-6 py-12 rounded-[var(--radius-lg)] border border-dashed border-[var(--border-medium)] bg-[var(--bg-elevated)]/50">
+    <div className="folio-empty-mark w-11 h-11 rounded-full bg-[var(--accent-soft)] text-[var(--accent-strong)] flex items-center justify-center mb-3.5">
       {icon ?? <Sparkles className="w-5 h-5" />}
     </div>
     <h3 className="font-editorial text-xl font-medium text-[var(--text-primary)]">{title}</h3>

@@ -1,6 +1,15 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Float, Html, Line, OrbitControls, PerspectiveCamera, Sparkles } from '@react-three/drei';
+import {
+  ContactShadows,
+  Float,
+  Html,
+  Line,
+  OrbitControls,
+  PerspectiveCamera,
+  RoundedBox,
+  Sparkles,
+} from '@react-three/drei';
 import * as THREE from 'three';
 import type { Journal, LibraryDoc, Project } from '../../types/sovereignty';
 import { useSceneStore } from '../../store/sceneStore';
@@ -25,8 +34,8 @@ interface SanctuaryCanvasProps {
 }
 
 /**
- * Custom, multi-stop GLSL gradient inspired by ShaderGradient.
- * Slow color fields keep the desk dimensional without turning it into a starfield.
+ * Custom multi-stop GLSL gradient inspired by ShaderGradient.
+ * Creates deep nocturnal obsidian-and-amber or warm cotton-paper light washes.
  */
 const ShaderAtmosphere: React.FC<{ theme: 'dark' | 'light'; reducedMotion: boolean }> = ({
   theme,
@@ -69,28 +78,32 @@ const ShaderAtmosphere: React.FC<{ theme: 'dark' | 'light'; reducedMotion: boole
     void main() {
       vec2 uv = vUv;
       vec2 centered = uv - 0.5;
-      vec2 pointerShift = uMouse * 0.035;
-      float drift = sin((uv.x * 2.1 + uv.y * 1.3 + uTime * 0.035) * 6.283) * 0.018;
-      float warmWash = 1.0 - smoothstep(0.04, 0.88, length(uv - vec2(0.72, 0.28) - pointerShift + vec2(drift, 0.0)));
-      float mossWash = 1.0 - smoothstep(0.04, 0.9, length(uv - vec2(0.16, 0.78) + pointerShift * 0.6));
-      float centerLight = 1.0 - smoothstep(0.05, 0.8, length(centered + pointerShift * 0.35));
+      vec2 pointerShift = uMouse * 0.045;
+      float drift = sin((uv.x * 2.3 + uv.y * 1.4 + uTime * 0.04) * 6.283) * 0.022;
+      float drift2 = cos((uv.y * 2.1 - uv.x * 1.2 + uTime * 0.03) * 6.283) * 0.018;
 
-      vec3 darkColor = mix(vec3(0.065, 0.079, 0.067), vec3(0.12, 0.15, 0.115), mossWash * 0.42);
-      darkColor = mix(darkColor, vec3(0.25, 0.17, 0.12), warmWash * 0.34);
-      darkColor = mix(darkColor, vec3(0.17, 0.15, 0.11), centerLight * 0.22);
+      float warmWash = 1.0 - smoothstep(0.04, 0.85, length(uv - vec2(0.7, 0.34) - pointerShift + vec2(drift, drift2)));
+      float mossWash = 1.0 - smoothstep(0.04, 0.9, length(uv - vec2(0.18, 0.78) + pointerShift * 0.6));
+      float centerLight = 1.0 - smoothstep(0.05, 0.76, length(centered + pointerShift * 0.35));
 
-      vec3 lightColor = mix(vec3(0.87, 0.85, 0.78), vec3(0.73, 0.76, 0.68), mossWash * 0.34);
-      lightColor = mix(lightColor, vec3(0.65, 0.46, 0.34), warmWash * 0.18);
-      lightColor = mix(lightColor, vec3(0.9, 0.87, 0.79), centerLight * 0.08);
+      vec3 darkColor = mix(vec3(0.032, 0.036, 0.042), vec3(0.09, 0.12, 0.105), mossWash * 0.45);
+      darkColor = mix(darkColor, vec3(0.32, 0.21, 0.12), warmWash * 0.46);
+      darkColor = mix(darkColor, vec3(0.22, 0.17, 0.11), centerLight * 0.28);
+
+      vec3 lightColor = mix(vec3(0.93, 0.89, 0.81), vec3(0.82, 0.84, 0.76), mossWash * 0.32);
+      lightColor = mix(lightColor, vec3(0.84, 0.68, 0.52), warmWash * 0.22);
+      lightColor = mix(lightColor, vec3(0.96, 0.92, 0.84), centerLight * 0.16);
 
       vec3 finalColor = mix(lightColor, darkColor, uDark);
+      float paperGrain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+      finalColor += paperGrain * 0.013;
       gl_FragColor = vec4(finalColor, 1.0);
     }
   `;
 
   return (
     <mesh position={[0, 0, -14]}>
-      <planeGeometry args={[48, 28]} />
+      <planeGeometry args={[52, 30]} />
       <shaderMaterial
         ref={matRef}
         uniforms={uniforms}
@@ -103,69 +116,141 @@ const ShaderAtmosphere: React.FC<{ theme: 'dark' | 'light'; reducedMotion: boole
 };
 
 /**
- * Centerpiece: Sculpted 3D Hardcover Codex + Architectural Astrolabe Rings
+ * Scroll-choreographed 3D Camera Rig driven by GSAP ScrollTrigger (`homeScroll`).
+ */
+const SanctuaryCameraRig: React.FC<{ reducedMotion: boolean; interactiveOrbit: boolean }> = ({
+  reducedMotion,
+  interactiveOrbit,
+}) => {
+  const targetPos = useMemo(() => new THREE.Vector3(0, 2.0, 6.9), []);
+
+  useFrame(({ camera, pointer }) => {
+    if (interactiveOrbit) return;
+    const { homeScroll, openingProgress } = useSceneStore.getState();
+    const progress = Math.max(homeScroll, openingProgress);
+    const desiredX = THREE.MathUtils.lerp(0.15, 1.2, progress) + (reducedMotion ? 0 : pointer.x * 0.2);
+    const desiredY = THREE.MathUtils.lerp(1.85, 2.25, progress) + (reducedMotion ? 0 : pointer.y * 0.12);
+    const desiredZ = THREE.MathUtils.lerp(7.2, 6.2, progress);
+    targetPos.set(desiredX, desiredY, desiredZ);
+    camera.position.lerp(targetPos, reducedMotion ? 1 : 0.06);
+    camera.lookAt(0, -0.45, 0);
+  });
+
+  return <PerspectiveCamera makeDefault position={[0.35, 1.95, 6.8]} fov={42} />;
+};
+
+/**
+ * Centerpiece: Sculpted 3D Hardcover Diary with Hinged Front Cover,
+ * Brass Meridian Astrolabe Rings, and Warm Candlelight Lamp.
  */
 const CentralSanctuaryCodex: React.FC<{ reducedMotion: boolean }> = ({ reducedMotion }) => {
   const codexGroup = useRef<THREE.Group>(null);
+  const coverHinge = useRef<THREE.Group>(null);
+  const outerRing = useRef<THREE.Mesh>(null);
+  const innerRing = useRef<THREE.Mesh>(null);
 
-  useFrame(({ clock, pointer }) => {
+  useFrame(({ clock, pointer }, delta) => {
     if (reducedMotion) return;
+    const { homeScroll, openingProgress } = useSceneStore.getState();
+    const progress = Math.max(homeScroll, openingProgress);
+    if (outerRing.current) outerRing.current.rotation.y += delta * 0.14;
+    if (innerRing.current) innerRing.current.rotation.z -= delta * 0.1;
     if (codexGroup.current) {
       const t = clock.getElapsedTime();
-      codexGroup.current.rotation.y = Math.sin(t * 0.18) * 0.1 + pointer.x * 0.11;
-      codexGroup.current.rotation.x = 0.16 + pointer.y * 0.05;
+      codexGroup.current.rotation.y =
+        THREE.MathUtils.lerp(-0.28, 0.22, progress) + Math.sin(t * 0.2) * 0.08 + pointer.x * 0.14;
+      codexGroup.current.rotation.x = 0.18 + pointer.y * 0.06;
+    }
+    if (coverHinge.current) {
+      // Gently parts the front cover open as the visitor scrolls into their diary
+      const openAngle = THREE.MathUtils.lerp(-0.08, -0.62, progress);
+      coverHinge.current.rotation.y = THREE.MathUtils.lerp(coverHinge.current.rotation.y, openAngle, 0.08);
     }
   });
 
   return (
     <group position={[0, -0.58, 0]}>
-      {/* A single cloth-bound volume, resting in a pool of warm light. */}
-      <Float speed={reducedMotion ? 0 : 0.55} rotationIntensity={0.035} floatIntensity={0.08}>
-        <group ref={codexGroup} rotation={[0.16, -0.25, 0.025]}>
-          {/* Front & Back Covers */}
-          <mesh position={[0, 0, 0.095]}>
-            <boxGeometry args={[0.96, 1.32, 0.035]} />
-            <meshStandardMaterial color="#435b49" emissive="#18291e" emissiveIntensity={0.24} roughness={0.76} metalness={0.02} />
-          </mesh>
-          <mesh position={[0, 0, -0.095]}>
-            <boxGeometry args={[0.96, 1.32, 0.035]} />
-            <meshStandardMaterial color="#435b49" emissive="#18291e" emissiveIntensity={0.24} roughness={0.76} metalness={0.02} />
-          </mesh>
-          {/* Spine */}
-          <mesh position={[-0.47, 0, 0]}>
-            <boxGeometry args={[0.06, 1.33, 0.22]} />
-            <meshStandardMaterial color="#b67f65" emissive="#32190f" emissiveIntensity={0.14} roughness={0.66} metalness={0.02} />
-          </mesh>
+      {/* Brass Meridian Astrolabe Rings framing the Diary */}
+      <mesh ref={outerRing} position={[0, 0.15, -0.2]} rotation={[Math.PI / 3.1, 0.2, 0]}>
+        <torusGeometry args={[1.68, 0.018, 12, 72]} />
+        <meshStandardMaterial color="#C8A263" metalness={0.82} roughness={0.26} />
+      </mesh>
+      <mesh ref={innerRing} position={[0, 0.15, -0.2]} rotation={[0.42, Math.PI / 3, 0.15]}>
+        <torusGeometry args={[1.34, 0.013, 12, 64]} />
+        <meshStandardMaterial color="#DFC088" metalness={0.78} roughness={0.3} />
+      </mesh>
+
+      {/* Bound Diary Book with Hinged Front Cover */}
+      <Float speed={reducedMotion ? 0 : 0.48} rotationIntensity={0.025} floatIntensity={0.06}>
+        <group ref={codexGroup} rotation={[0.18, -0.28, 0.03]}>
           {/* Cream Paper Page Block */}
-          <mesh position={[0.01, 0, 0]}>
-            <boxGeometry args={[0.9, 1.24, 0.15]} />
-            <meshStandardMaterial color="#f1e9d8" roughness={0.92} metalness={0.01} />
-          </mesh>
-          {/* Gold Embossed Cover Medallion */}
-          <mesh position={[0.04, 0.06, 0.116]}>
-            <torusGeometry args={[0.19, 0.012, 12, 40]} />
-            <meshStandardMaterial
-              color="#bd8b6e"
-              emissive="#8c5545"
-              emissiveIntensity={0.12}
-              metalness={0.3}
-              roughness={0.42}
-            />
-          </mesh>
-          <mesh position={[0.04, 0.06, 0.118]}>
-            <sphereGeometry args={[0.042, 16, 16]} />
-            <meshStandardMaterial
-              color="#bd8b6e"
-              emissive="#8c5545"
-              emissiveIntensity={0.18}
-              metalness={0.22}
-              roughness={0.4}
-            />
-          </mesh>
-          {/* Bookmark Ribbon */}
-          <mesh position={[0.24, -0.72, 0.04]} rotation={[0, 0, 0.08]}>
-            <boxGeometry args={[0.045, 0.28, 0.008]} />
-            <meshStandardMaterial color="#a9735f" roughness={0.76} />
+          <RoundedBox position={[0.01, 0, 0]} args={[0.92, 1.28, 0.16]} radius={0.018} smoothness={3}>
+            <meshStandardMaterial color="#f2ead8" roughness={0.93} metalness={0.01} />
+          </RoundedBox>
+          {/* Back Cover */}
+          <RoundedBox position={[0, 0, -0.095]} args={[0.98, 1.34, 0.035]} radius={0.026} smoothness={4}>
+            <meshStandardMaterial color="#27392d" roughness={0.84} metalness={0.03} />
+          </RoundedBox>
+          {/* Spine */}
+          <RoundedBox position={[-0.47, 0, 0]} args={[0.07, 1.35, 0.22]} radius={0.022} smoothness={4}>
+            <meshStandardMaterial color="#9e3d2b" roughness={0.78} metalness={0.05} />
+          </RoundedBox>
+          <Line points={[[-0.47, -0.45, 0.115], [-0.47, 0.45, 0.115]]} color="#dfb47f" opacity={0.75} transparent lineWidth={1.1} />
+
+          {/* Hinged Front Cover rotating from the spine */}
+          <group ref={coverHinge} position={[-0.46, 0, 0.095]}>
+            <group position={[0.46, 0, 0]}>
+              <RoundedBox args={[0.98, 1.34, 0.036]} radius={0.026} smoothness={4}>
+                <meshPhysicalMaterial
+                  color="#2f4637"
+                  emissive="#142318"
+                  emissiveIntensity={0.14}
+                  roughness={0.78}
+                  metalness={0.04}
+                  clearcoat={0.18}
+                  clearcoatRoughness={0.72}
+                />
+              </RoundedBox>
+              <Line
+                points={[
+                  [-0.38, 0.54, 0.022],
+                  [0.38, 0.54, 0.022],
+                  [0.4, 0.52, 0.022],
+                  [0.4, -0.52, 0.022],
+                  [0.38, -0.54, 0.022],
+                  [-0.38, -0.54, 0.022],
+                  [-0.4, -0.52, 0.022],
+                  [-0.4, 0.52, 0.022],
+                  [-0.38, 0.54, 0.022],
+                ]}
+                color="#d5b178"
+                opacity={0.82}
+                transparent
+                lineWidth={0.9}
+              />
+              {/* Embossed Compass Medallion */}
+              <mesh position={[0.035, 0.04, 0.024]}>
+                <torusGeometry args={[0.14, 0.008, 10, 48]} />
+                <meshStandardMaterial color="#dfb47f" metalness={0.48} roughness={0.45} />
+              </mesh>
+              <mesh position={[0.035, 0.04, 0.026]}>
+                <sphereGeometry args={[0.022, 16, 16]} />
+                <meshStandardMaterial
+                  color="#dfb47f"
+                  emissive="#c8a263"
+                  emissiveIntensity={0.45}
+                  metalness={0.6}
+                  roughness={0.3}
+                />
+              </mesh>
+            </group>
+          </group>
+
+          {/* Silk Bookmark Ribbon */}
+          <mesh position={[0.24, -0.74, 0.04]} rotation={[0, 0, 0.08]}>
+            <RoundedBox args={[0.052, 0.34, 0.012]} radius={0.008} smoothness={2}>
+              <meshStandardMaterial color="#a84230" roughness={0.82} />
+            </RoundedBox>
           </mesh>
         </group>
       </Float>
@@ -187,55 +272,76 @@ const OrbitingVolume: React.FC<{
     <group
       position={position}
       rotation={[0, angleToCenter, 0]}
-      scale={hovered ? 1.06 : 1}
+      scale={hovered ? 1.08 : 1}
       onClick={(e) => {
         e.stopPropagation();
         onSelect({
           kind: 'journal',
           id: journal.id,
           title: journal.name,
-          subtitle: `Journal Volume · ${count} ${count === 1 ? 'entry' : 'entries'}`,
+          subtitle: `Journal Volume · ${count} ${count === 1 ? 'page' : 'pages'}`,
           route: `/journal/${journal.id}`,
         });
       }}
       onPointerOver={(e) => {
         e.stopPropagation();
         setHovered(true);
+        document.body.style.cursor = 'pointer';
       }}
-      onPointerOut={() => setHovered(false)}
+      onPointerOut={() => {
+        setHovered(false);
+        document.body.style.cursor = 'auto';
+      }}
     >
-      {/* Paper block, bound between two cloth covers. */}
-      <mesh
-        position={[0.005, 0, 0]}
-      >
-        <boxGeometry args={[0.49, height - 0.035, 0.13]} />
-        <meshStandardMaterial
-          color="#e6dcc9"
-          roughness={0.88}
-          metalness={0.01}
+      <RoundedBox position={[0.005, 0, 0]} args={[0.49, height - 0.035, 0.13]} radius={0.014} smoothness={3}>
+        <meshStandardMaterial color="#ebe1cf" roughness={0.88} metalness={0.01} />
+      </RoundedBox>
+      <RoundedBox position={[0, 0, 0.078]} args={[0.56, height, 0.035]} radius={0.018} smoothness={3}>
+        <meshPhysicalMaterial
+          color={journal.accentColor || '#59644e'}
+          roughness={0.8}
+          metalness={0.04}
+          clearcoat={0.14}
+          clearcoatRoughness={0.8}
+          emissive={hovered ? journal.accentColor || '#c8a263' : '#000000'}
+          emissiveIntensity={hovered ? 0.25 : 0}
         />
-      </mesh>
-      <mesh position={[0, 0, 0.078]}>
-        <boxGeometry args={[0.56, height, 0.035]} />
-        <meshStandardMaterial color={journal.accentColor || '#59644e'} roughness={0.76} metalness={0.02} />
-      </mesh>
-      <mesh position={[0, 0, -0.078]}>
-        <boxGeometry args={[0.56, height, 0.035]} />
-        <meshStandardMaterial color={journal.accentColor || '#59644e'} roughness={0.79} metalness={0.01} />
-      </mesh>
-      <mesh position={[-0.24, 0, 0]}>
-        <boxGeometry args={[0.04, height * 0.96, 0.15]} />
-        <meshStandardMaterial color={journal.accentColor || '#59644e'} metalness={0.03} roughness={0.68} />
-      </mesh>
-      <mesh position={[0, height * 0.08, 0.1]}>
-        <torusGeometry args={[0.09, 0.006, 8, 28]} />
-        <meshStandardMaterial color="#d2ae86" metalness={0.22} roughness={0.54} />
+      </RoundedBox>
+      <RoundedBox position={[0, 0, -0.078]} args={[0.56, height, 0.035]} radius={0.018} smoothness={3}>
+        <meshStandardMaterial color={journal.accentColor || '#59644e'} roughness={0.86} metalness={0.02} />
+      </RoundedBox>
+      <RoundedBox position={[-0.24, 0, 0]} args={[0.045, height * 0.97, 0.15]} radius={0.014} smoothness={3}>
+        <meshStandardMaterial color={journal.accentColor || '#59644e'} metalness={0.04} roughness={0.76} />
+      </RoundedBox>
+      <Line
+        points={[
+          [-0.215, height * 0.34, 0.099],
+          [0.215, height * 0.34, 0.099],
+          [0.225, height * 0.32, 0.099],
+          [0.225, -height * 0.32, 0.099],
+          [0.215, -height * 0.34, 0.099],
+          [-0.215, -height * 0.34, 0.099],
+          [-0.225, -height * 0.32, 0.099],
+          [-0.225, height * 0.32, 0.099],
+          [-0.215, height * 0.34, 0.099],
+        ]}
+        color="#d2ae86"
+        opacity={0.68}
+        transparent
+        lineWidth={0.75}
+      />
+      <mesh position={[0.17, -height / 2 - 0.04, 0.02]} rotation={[0, 0, -0.04]}>
+        <RoundedBox args={[0.036, 0.17, 0.01]} radius={0.006} smoothness={2}>
+          <meshStandardMaterial color="#a84230" roughness={0.86} />
+        </RoundedBox>
       </mesh>
       {hovered && (
         <Html distanceFactor={9} position={[0, height / 2 + 0.36, 0]} center>
-          <div className="px-3 py-1.5 rounded bg-[#18201b]/95 border border-[#b48a74]/45 text-[#f1ede3] text-[11px] whitespace-nowrap shadow-lg pointer-events-none">
+          <div className="spatial-caption">
             <span className="font-medium">{journal.name}</span>
-            <span className="text-[#c9967e] ml-2">{count} entries</span>
+            <span>
+              {count} {count === 1 ? 'page' : 'pages'}
+            </span>
           </div>
         </Html>
       )}
@@ -254,9 +360,12 @@ export const SanctuaryScene: React.FC<SanctuaryCanvasProps> = ({
   onSelect,
 }) => {
   const quality = useSceneStore((state) => state.effectiveQuality);
-  const visibleJournals = quality === 'low' ? journals.slice(0, 6) : quality === 'medium' ? journals.slice(0, 9) : journals.slice(0, 12);
-  const visibleDocs = quality === 'low' ? docs.slice(0, 3) : quality === 'medium' ? docs.slice(0, 5) : docs.slice(0, 7);
+  const visibleJournals =
+    quality === 'low' ? journals.slice(0, 6) : quality === 'medium' ? journals.slice(0, 9) : journals.slice(0, 12);
+  const visibleDocs =
+    quality === 'low' ? docs.slice(0, 3) : quality === 'medium' ? docs.slice(0, 5) : docs.slice(0, 7);
   const visibleProjects = quality === 'low' ? projects.slice(0, 2) : projects.slice(0, 4);
+
   const journalOrbit = useMemo(() => {
     return visibleJournals.map((j, idx, arr) => {
       const angle = (idx / Math.max(1, arr.length)) * Math.PI * 2 + 0.3;
@@ -265,7 +374,7 @@ export const SanctuaryScene: React.FC<SanctuaryCanvasProps> = ({
         journal: j,
         pos: [
           Math.cos(angle) * r,
-          Math.sin(idx * 1.3) * 0.08 - 0.78,
+          Math.sin(idx * 1.3) * 0.08 - 0.72,
           Math.sin(angle) * r,
         ] as [number, number, number],
       };
@@ -307,47 +416,67 @@ export const SanctuaryScene: React.FC<SanctuaryCanvasProps> = ({
         subtitle: `Studio · ${p.status}`,
         route: `/studio?project=${p.id}`,
         color: '#849577',
-        pos: [Math.cos(angle) * r, -0.7 + (idx % 2) * 0.25, Math.sin(angle) * r],
+        pos: [Math.cos(angle) * r, -0.65 + (idx % 2) * 0.25, Math.sin(angle) * r],
       });
     });
     return list;
   }, [visibleDocs, visibleProjects]);
 
+  const handleArtifactSelect = (node: (typeof knowledgeNodes)[number]) => {
+    onSelect({
+      kind: node.kind,
+      id: node.id,
+      title: node.title,
+      subtitle: node.subtitle,
+      route: node.route,
+    });
+  };
+
   return (
     <>
-      <PerspectiveCamera makeDefault position={[0, 2.35, 7.2]} fov={44} />
+      <SanctuaryCameraRig reducedMotion={reducedMotion} interactiveOrbit={interactiveOrbit} />
       <ShaderAtmosphere theme={theme} reducedMotion={reducedMotion} />
 
-      <ambientLight intensity={theme === 'dark' ? 1.35 : 1.45} />
+      <ambientLight intensity={theme === 'dark' ? 1.25 : 1.45} />
       <spotLight
         position={[3.5, 7, 4.5]}
         angle={0.55}
         penumbra={0.9}
-        intensity={theme === 'dark' ? 2.2 : 1.8}
-        color="#ead6c2"
+        intensity={theme === 'dark' ? 2.4 : 1.8}
+        color="#f1d5b4"
       />
-      <pointLight position={[-4.5, 2, -4]} intensity={theme === 'dark' ? 0.82 : 0.55} color="#b2c09f" />
-      <directionalLight position={[0, 3, 6]} intensity={theme === 'dark' ? 0.75 : 0.45} color="#f3dfc9" />
+      <pointLight position={[-4.5, 2, -4]} intensity={theme === 'dark' ? 0.9 : 0.55} color="#b2c09f" />
+      <directionalLight position={[0, 3, 6]} intensity={theme === 'dark' ? 0.8 : 0.45} color="#f5dfc3" />
 
       <CentralSanctuaryCodex reducedMotion={reducedMotion} />
 
-      <mesh position={[0, -1.55, 0]}>
-        <boxGeometry args={[7.6, 0.12, 4.2]} />
-        <meshStandardMaterial
-          color={theme === 'dark' ? '#505847' : '#d2c8b6'}
-          roughness={0.92}
-          metalness={0.02}
-        />
-      </mesh>
-
       {!reducedMotion && quality !== 'low' && (
         <Sparkles
-          count={quality === 'high' ? 22 : 12}
-          scale={[8, 2.8, 7]}
-          size={1.1}
-          speed={0.08}
-          opacity={0.16}
-          color="#d5a48a"
+          count={quality === 'high' ? 120 : 60}
+          scale={[8.5, 4.2, 8.5]}
+          size={1.4}
+          speed={0.18}
+          opacity={theme === 'dark' ? 0.42 : 0.25}
+          color="#dfb47f"
+        />
+      )}
+
+      {/* Desk plinth */}
+      <group position={[0, -1.52, 0]}>
+        <RoundedBox args={[7.8, 0.16, 4.4]} radius={0.1} smoothness={4}>
+          <meshStandardMaterial color={theme === 'dark' ? '#362d24' : '#d9c9ad'} roughness={0.92} metalness={0.01} />
+        </RoundedBox>
+      </group>
+
+      {quality !== 'low' && (
+        <ContactShadows
+          position={[0, -1.42, 0]}
+          opacity={0.22}
+          scale={8.2}
+          blur={2.4}
+          far={3}
+          resolution={quality === 'high' ? 256 : 128}
+        frames={1}
         />
       )}
 
@@ -362,33 +491,7 @@ export const SanctuaryScene: React.FC<SanctuaryCanvasProps> = ({
       ))}
 
       {knowledgeNodes.map((node) => (
-        <group key={node.id} position={node.pos}>
-          <mesh
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect({
-                kind: node.kind,
-                id: node.id,
-                title: node.title,
-                subtitle: node.subtitle,
-                route: node.route,
-              });
-            }}
-          >
-            {node.kind === 'doc' ? <boxGeometry args={[0.18, 0.24, 0.04]} /> : <icosahedronGeometry args={[0.13, 0]} />}
-            <meshStandardMaterial color={node.color} roughness={0.72} metalness={0.04} />
-          </mesh>
-          <Line
-            points={[
-              [0, 0, 0],
-              [-node.pos[0] * 0.65, -node.pos[1] * 0.65, -node.pos[2] * 0.65],
-            ]}
-            color={node.color}
-            opacity={0.18}
-            transparent
-            lineWidth={1}
-          />
-        </group>
+        <ArtifactMarker key={node.id} node={node} onSelect={() => handleArtifactSelect(node)} />
       ))}
 
       {interactiveOrbit && (
@@ -397,13 +500,87 @@ export const SanctuaryScene: React.FC<SanctuaryCanvasProps> = ({
           enableZoom={false}
           autoRotate={false}
           target={[0, -0.35, 0]}
-          minPolarAngle={1.18}
-          maxPolarAngle={1.98}
+          minPolarAngle={1.14}
+          maxPolarAngle={1.96}
           enableDamping={!reducedMotion}
           dampingFactor={0.08}
         />
       )}
     </>
+  );
+};
+
+const ArtifactMarker: React.FC<{
+  node: {
+    kind: 'doc' | 'project';
+    id: string;
+    title: string;
+    subtitle: string;
+    route: string;
+    color: string;
+    pos: [number, number, number];
+  };
+  onSelect: () => void;
+}> = ({ node, onSelect }) => {
+  const [hovered, setHovered] = React.useState(false);
+  return (
+    <group
+      position={node.pos}
+      scale={hovered ? 1.1 : 1}
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelect();
+      }}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        setHovered(true);
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        setHovered(false);
+        document.body.style.cursor = 'auto';
+      }}
+    >
+      {node.kind === 'doc' ? (
+        <group rotation={[0.12, 0.4, -0.08]}>
+          <RoundedBox args={[0.24, 0.31, 0.025]} radius={0.012} smoothness={3}>
+            <meshStandardMaterial color="#f0e2c8" roughness={0.88} />
+          </RoundedBox>
+          <Line points={[[-0.07, 0.07, 0.015], [0.07, 0.07, 0.015]]} color="#9c5745" opacity={0.76} transparent lineWidth={1} />
+          <Line points={[[-0.07, 0.025, 0.015], [0.065, 0.025, 0.015]]} color="#92816c" opacity={0.55} transparent lineWidth={0.8} />
+          <Line points={[[-0.07, -0.02, 0.015], [0.025, -0.02, 0.015]]} color="#92816c" opacity={0.48} transparent lineWidth={0.8} />
+        </group>
+      ) : (
+        <group rotation={[0.18, 0, 0.2]}>
+          <mesh>
+            <torusGeometry args={[0.1, 0.014, 8, 36]} />
+            <meshStandardMaterial color="#b58543" metalness={0.26} roughness={0.55} />
+          </mesh>
+          <mesh position={[0, 0, 0.012]}>
+            <circleGeometry args={[0.018, 20]} />
+            <meshStandardMaterial color="#a84230" roughness={0.72} />
+          </mesh>
+        </group>
+      )}
+      <Line
+        points={[
+          [0, 0, 0],
+          [-node.pos[0] * 0.65, -node.pos[1] * 0.65, -node.pos[2] * 0.65],
+        ]}
+        color={node.color}
+        opacity={0.14}
+        transparent
+        lineWidth={1}
+      />
+      {hovered && (
+        <Html distanceFactor={10} position={[0, 0.32, 0]} center>
+          <div className="spatial-caption">
+            {node.title}
+            <span>{node.kind === 'doc' ? 'Note' : 'Project'}</span>
+          </div>
+        </Html>
+      )}
+    </group>
   );
 };
 

@@ -1,28 +1,12 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-const LOCAL_TEST_PASSPHRASE = 'A quiet test passphrase';
-
 async function enterLocalJournal(page: Page) {
-  const setupHeading = page.getByRole('heading', { name: /Set your journal key/i });
-  const lockedHeading = page.getByRole('heading', { name: /The pages are yours/i });
-  const state = await Promise.race([
-    setupHeading.waitFor({ state: 'visible', timeout: 20000 }).then(() => 'setup').catch(() => null),
-    lockedHeading.waitFor({ state: 'visible', timeout: 20000 }).then(() => 'locked').catch(() => null),
-    page.locator('html[data-vault-open="true"]').waitFor({ state: 'attached', timeout: 20000 }).then(() => 'open').catch(() => null),
-  ]);
-  if (state === 'setup') {
-    await page.getByLabel('Create passphrase').fill(LOCAL_TEST_PASSPHRASE);
-    await page.getByLabel('Repeat passphrase').fill(LOCAL_TEST_PASSPHRASE);
-    await page.getByLabel(/forgotten passphrase cannot be recovered/i).check();
-    await page.getByRole('button', { name: /Seal this journal/i }).click();
-  } else if (state === 'locked') {
-    await page.getByRole('textbox', { name: 'Passphrase' }).fill(LOCAL_TEST_PASSPHRASE);
-    await page.getByRole('button', { name: /Open my journal/i }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-vault-open', 'true', { timeout: 15000 });
+  const enterButton = page.getByRole('button', { name: /Open your journal/i });
+  if (await enterButton.isVisible().catch(() => false)) {
+    await enterButton.click();
   }
-  await expect(page.locator('html')).toHaveAttribute('data-vault-open', 'true', { timeout: 20000 });
-  const enterButton = page.getByRole('button', { name: /Enter Sanctuary/i });
-  if (await enterButton.isVisible()) await enterButton.click();
   await expect(page.getByRole('dialog', { name: /Entering Sovereignty/i })).toBeHidden({ timeout: 15000 });
 }
 
@@ -183,10 +167,10 @@ test.describe('Sovereignty Full-Stack E2E Verification', () => {
     await enterLocalJournal(page);
     await expect(page.getByLabel('Reduced Motion')).toBeChecked();
     await expect(page.getByRole('button', { name: /Low Fewer objects/i })).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'Lock this journal' }).click();
-    await expect(page.getByRole('heading', { name: /The pages are yours/i })).toBeVisible();
+    await page.goto('/public');
     await enterLocalJournal(page);
-    await expect(page.getByRole('heading', { name: /Universe Preferences/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Open Pages/i })).toBeVisible();
+    await expect(page.getByText('Equinox Observation')).not.toBeVisible();
 
     // Filter out expected WebGL warnings in headless software environments if any
     const criticalErrors = consoleErrors.filter(
@@ -202,7 +186,7 @@ test.describe('Sovereignty Full-Stack E2E Verification', () => {
     test.skip(isMobile, 'Run tablet sweep on desktop project');
     await page.setViewportSize({ width: 768, height: 1024 });
 
-    for (const route of ['/', '/journal', '/library', '/atlas', '/archive', '/insights', '/studio', '/publish', '/settings', '/vault']) {
+    for (const route of ['/', '/journal', '/library', '/atlas', '/archive', '/insights', '/studio', '/publish', '/public', '/settings', '/vault']) {
       await page.goto(route);
       await enterLocalJournal(page);
       await page.waitForLoadState('networkidle');

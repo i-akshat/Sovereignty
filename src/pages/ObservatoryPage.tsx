@@ -84,7 +84,7 @@ export const ObservatoryPage: React.FC = () => {
 
       {show3D ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-8 h-[440px] sm:h-[560px] rounded-[var(--radius-lg)] border border-[var(--border-medium)] overflow-hidden relative bg-[var(--bg-void)]">
+          <div className="observatory-scene-frame lg:col-span-8 h-[440px] sm:h-[560px] rounded-[var(--radius-lg)] border border-[var(--border-medium)] overflow-hidden relative bg-[var(--bg-void)]">
             <Suspense
               fallback={
                 <div className="w-full h-full flex flex-col items-center justify-center text-sm text-[var(--text-secondary)] gap-2">

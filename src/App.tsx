@@ -37,6 +37,9 @@ const VaultPage = React.lazy(() =>
 const InsightsPage = React.lazy(() =>
   import('./pages/InsightsPage').then((m) => ({ default: m.InsightsPage })),
 );
+const PublicChroniclePage = React.lazy(() =>
+  import('./pages/PublicChroniclePage').then((m) => ({ default: m.PublicChroniclePage })),
+);
 
 export function App() {
   const base = import.meta.env.BASE_URL || '/';
@@ -56,6 +59,7 @@ export function App() {
               <Route path="/studio" element={<StudioPage />} />
               <Route path="/observatory" element={<ObservatoryPage />} />
               <Route path="/publish" element={<PublishPage />} />
+              <Route path="/public" element={<PublicChroniclePage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/vault" element={<VaultPage />} />
               <Route path="/insights" element={<InsightsPage />} />

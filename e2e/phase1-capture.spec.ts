@@ -4,25 +4,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 async function enterLocalJournal(page: Page) {
-  const setupHeading = page.getByRole('heading', { name: /Set your journal key/i });
-  const lockedHeading = page.getByRole('heading', { name: /The pages are yours/i });
-  const state = await Promise.race([
-    setupHeading.waitFor({ state: 'visible', timeout: 20000 }).then(() => 'setup').catch(() => null),
-    lockedHeading.waitFor({ state: 'visible', timeout: 20000 }).then(() => 'locked').catch(() => null),
-    page.locator('html[data-vault-open="true"]').waitFor({ state: 'attached', timeout: 20000 }).then(() => 'open').catch(() => null),
-  ]);
-  if (state === 'setup') {
-    await page.getByLabel('Create passphrase').fill('A quiet test passphrase');
-    await page.getByLabel('Repeat passphrase').fill('A quiet test passphrase');
-    await page.getByLabel(/forgotten passphrase cannot be recovered/i).check();
-    await page.getByRole('button', { name: /Seal this journal/i }).click();
-  } else if (state === 'locked') {
-    await page.getByRole('textbox', { name: 'Passphrase' }).fill('A quiet test passphrase');
-    await page.getByRole('button', { name: /Open my journal/i }).click();
-  }
-  await expect(page.locator('html')).toHaveAttribute('data-vault-open', 'true', { timeout: 20000 });
-  const enterButton = page.getByRole('button', { name: /Enter Sanctuary/i });
-  if (await enterButton.isVisible()) await enterButton.click();
+  await expect(page.locator('html')).toHaveAttribute('data-vault-open', 'true', { timeout: 15000 });
+  const enterButton = page.getByRole('button', { name: /Open your journal/i });
+  if (await enterButton.isVisible().catch(() => false)) await enterButton.click();
   await expect(page.getByRole('dialog', { name: /Entering Sovereignty/i })).toBeHidden({ timeout: 15000 });
 }
 
@@ -34,9 +18,9 @@ test('capture Phase 1 responsive scenes and renderer metrics', async ({ page, is
 
   await page.goto('/');
   await enterLocalJournal(page);
-  await expect(page.locator('.home-scene-card')).toBeVisible();
+  await expect(page.locator('.sanctuary-hero-stage')).toBeVisible();
   await page.waitForTimeout(1800);
-  if (isMobile) await page.locator('.home-scene-card').scrollIntoViewIfNeeded();
+  if (isMobile) await page.locator('.sanctuary-hero-stage').scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(outputDir, `home-${width}.png`) });
   await page.evaluate(() => {
@@ -79,7 +63,7 @@ test('capture Phase 1 responsive scenes and renderer metrics', async ({ page, is
   );
   await page.goto('/archive');
   await enterLocalJournal(page);
-  await expect(page.getByRole('heading', { name: /Memory & Time/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /The years, in their own order/i })).toBeVisible();
   await page.screenshot({ path: path.join(outputDir, `archive-${width}.png`), fullPage: true });
   await page.goto('/insights');
   await enterLocalJournal(page);
