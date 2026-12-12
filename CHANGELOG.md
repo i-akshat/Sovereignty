@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 · 2026-12-12
+
+- Fixed PWA updates so a new app shell activates and reloads automatically. This prevents returning browsers from remaining on an older first-run screen after a release.
+- Kept new diaries password-free by default; optional on-device encryption remains an explicit choice in Settings.
+- Rebuilt the production bundle and release downloads for this patch.
+
 ## 2.0.0 · 2026-12-12
 
 ### Diary first

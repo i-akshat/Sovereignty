@@ -11,7 +11,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'prompt',
+      // Always activate a fresh app shell. A no-op prompt callback leaves
+      // installed diaries pinned to stale HTML and JavaScript indefinitely.
+      registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/icon-192.svg', 'icons/icon-512.svg', '404.html'],
       manifest: {
         name: 'Sovereignty — Private Diary',

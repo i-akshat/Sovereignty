@@ -1,6 +1,6 @@
 # Sovereignty · Build status
 
-Updated 2026-12-12 · version 2.0.0 release candidate
+Updated 2026-12-12 · version 2.0.1 release candidate
 
 ## Product changes
 
@@ -9,6 +9,7 @@ Updated 2026-12-12 · version 2.0.0 release candidate
 - Reworked the diary editor, home page, archive, navigation, and spatial scenes in the Ink & Ember direction.
 - Continued the React Three Fiber / Three.js, custom GLSL, GSAP ScrollTrigger, Lenis, and Apache ECharts stack. UI references informed interaction and composition rather than being copied wholesale.
 - Added a safe additive Dexie v5 migration for optional atmosphere fields and re-encryption of those fields in encrypted diaries.
+- Changed the PWA update mode to activate new app shells automatically, so returning browsers do not stay pinned to a stale password setup screen.
 
 ## Verification
 
@@ -21,7 +22,7 @@ Updated 2026-12-12 · version 2.0.0 release candidate
 
 ## Package and deployment
 
-- `package.json` and `package-lock.json` target version 2.0.0.
+- `package.json` and `package-lock.json` target version 2.0.1.
 - A push to `main` triggers GitHub Pages deployment and the GitHub Packages / GHCR publishing workflow after CI checks.
 - The current Pages address is https://i-akshat.github.io/Sovereignty/.
 
