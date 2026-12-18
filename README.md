@@ -45,7 +45,7 @@ npm run build        # Production bundle in dist/
 
 ## Release and deployment
 
-The current package version is **2.0.0**. Pushing to `main` runs the test/build pipeline, deploys GitHub Pages, and publishes the package and container image. Version tags also trigger the package workflow.
+The current package version is **2.0.1**. Pushing to `main` runs the test/build pipeline, deploys GitHub Pages, and publishes the package and container image. Version tags also trigger the package workflow.
 
 - GitHub Pages: <https://i-akshat.github.io/Sovereignty/>
 - Container image: `ghcr.io/i-akshat/sovereignty`
